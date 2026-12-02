@@ -441,13 +441,13 @@ export function SubmitModal({
                     {
                       id: 'featured',
                       label: 'FEATURED',
-                      price: '$29',
+                      price: '$9',
                       note: 'Pinned Spotlight',
                     },
                     {
                       id: 'hero',
                       label: 'HERO BOOSTER',
-                      price: '$69',
+                      price: '$19',
                       note: 'Top Hero + Spotlight',
                     },
                   ] as const
@@ -495,8 +495,8 @@ export function SubmitModal({
                   <div>
                     <p className="font-mono text-xs font-bold uppercase text-zinc-950 dark:text-white">
                       {tier === 'hero'
-                        ? 'HERO BOOSTER BUNDLE ($69)'
-                        : 'FEATURED SPOT PASS ($29)'}
+                        ? 'HERO BOOSTER BUNDLE ($19)'
+                        : 'FEATURED SPOT PASS ($9)'}
                     </p>
                     <p className="mt-0.5 text-[11px] text-zinc-600 dark:text-zinc-400">
                       Complete checkout via Dodo Payments, then validate your
@@ -511,8 +511,8 @@ export function SubmitModal({
                   >
                     <span>
                       {tier === 'hero'
-                        ? 'Buy Hero Bundle ($69)'
-                        : 'Buy Featured Pass ($29)'}
+                        ? 'Buy Hero Bundle ($19)'
+                        : 'Buy Featured Pass ($9)'}
                     </span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>

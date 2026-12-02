@@ -7,9 +7,11 @@ const VOTED_IDS_KEY = 'shipradar_voted_launch_ids_v1';
 
 export interface SupabaseConfigStatus {
   isConfigured: boolean;
-  source: 'env' | 'localStorage' | 'none';
+  source: 'server' | 'env' | 'localStorage' | 'none';
   url: string;
 }
+
+let serverSupabaseActive = false;
 
 const TIER_PRIORITY: Record<LaunchTier, number> = {
   hero: 0,
@@ -61,6 +63,13 @@ export function getSupabaseConfig(): {
 }
 
 export function getSupabaseConfigStatus(): SupabaseConfigStatus {
+  if (serverSupabaseActive) {
+    return {
+      isConfigured: true,
+      source: 'server',
+      url: '',
+    };
+  }
   const cfg = getSupabaseConfig();
   return {
     isConfigured: cfg.source !== 'none',
@@ -147,6 +156,56 @@ export function sortLaunchesByTierAndUpvotes(
   });
 }
 
+export async function loadLaunchesState(): Promise<{
+  status: SupabaseConfigStatus;
+  launches: ProductLaunch[];
+}> {
+  try {
+    const res = await fetch('/api/launches', {
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok) {
+      const payload = (await res.json()) as {
+        configured?: boolean;
+        launches?: ProductLaunch[];
+        error?: string;
+      };
+      if (payload.configured) {
+        serverSupabaseActive = true;
+        return {
+          status: { isConfigured: true, source: 'server', url: '' },
+          launches: sortLaunchesByTierAndUpvotes(payload.launches ?? []),
+        };
+      }
+      serverSupabaseActive = false;
+    } else if (res.status >= 500) {
+      const errPayload = (await res.json().catch(() => ({}))) as {
+        configured?: boolean;
+        error?: string;
+      };
+      if (errPayload.configured) {
+        serverSupabaseActive = true;
+        throw new Error(
+          errPayload.error || 'Failed to fetch launches from Supabase.'
+        );
+      }
+    }
+  } catch (err) {
+    if (serverSupabaseActive) {
+      throw err;
+    }
+    serverSupabaseActive = false;
+  }
+
+  const clientStatus = getSupabaseConfigStatus();
+  if (!clientStatus.isConfigured) {
+    return { status: clientStatus, launches: [] };
+  }
+
+  const rows = await fetchApprovedLaunches();
+  return { status: clientStatus, launches: rows };
+}
+
 export async function fetchApprovedLaunches(): Promise<ProductLaunch[]> {
   const client = getSupabaseClient();
   if (!client) return [];
@@ -170,6 +229,25 @@ export async function fetchApprovedLaunches(): Promise<ProductLaunch[]> {
 export async function insertLaunch(
   input: NewLaunchInput
 ): Promise<ProductLaunch> {
+  if (serverSupabaseActive) {
+    const res = await fetch('/api/launches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    const payload = (await res.json().catch(() => ({}))) as {
+      launch?: ProductLaunch;
+      error?: string;
+    };
+    if (!res.ok || !payload.launch) {
+      throw new Error(
+        payload.error || 'Failed to submit launch to Supabase.'
+      );
+    }
+    recordVotedLaunchId(payload.launch.id);
+    return payload.launch;
+  }
+
   const client = getSupabaseClient();
   if (!client) {
     throw new Error(
@@ -214,6 +292,21 @@ export async function incrementUpvoteRpc(
   const existing = getVotedLaunchIds();
   if (existing.includes(launchId)) {
     return { votedIds: existing };
+  }
+
+  if (serverSupabaseActive) {
+    const res = await fetch(
+      `/api/launches/${encodeURIComponent(launchId)}/upvote`,
+      { method: 'POST' }
+    );
+    if (!res.ok) {
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      throw new Error(payload.error || 'Failed to record upvote.');
+    }
+    const updatedIds = recordVotedLaunchId(launchId);
+    return { votedIds: updatedIds };
   }
 
   const client = getSupabaseClient();

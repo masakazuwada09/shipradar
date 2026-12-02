@@ -128,7 +128,7 @@ export function HeroSection({
               onClick={() => onOpenSubmit('featured')}
               className="inline-flex items-center justify-center gap-2 rounded border border-amber-500/60 bg-amber-500/15 px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wide text-amber-800 hover:bg-amber-500/25 dark:border-amber-500/50 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20 dark:hover:border-amber-400 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
-              ⚡ CLAIM FEATURED SPOT ($29)
+              ⚡ CLAIM FEATURED SPOT ($9)
             </button>
           </div>
 

@@ -16,11 +16,11 @@ import { ShareCardModal } from './components/ShareCardModal';
 import { SubmitModal } from './components/SubmitModal';
 import { SupabaseModal } from './components/SupabaseModal';
 import {
-  fetchApprovedLaunches,
   getSupabaseConfigStatus,
   getVotedLaunchIds,
   incrementUpvoteRpc,
   insertLaunch,
+  loadLaunchesState,
   sortLaunchesByTierAndUpvotes,
 } from './lib/supabaseClient';
 import {
@@ -39,9 +39,7 @@ export default function App() {
   const [votedIds, setVotedIds] = useState<string[]>(() =>
     getVotedLaunchIds()
   );
-  const [isLoading, setIsLoading] = useState<boolean>(
-    () => getSupabaseConfigStatus().isConfigured
-  );
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,21 +78,14 @@ export default function App() {
   }, [isDark]);
 
   const loadLaunches = useCallback(async () => {
-    const status = getSupabaseConfigStatus();
-    setSupabaseStatus(status);
-    if (!status.isConfigured) {
-      setLaunches([]);
-      setIsLoading(false);
-      setFetchError(null);
-      return;
-    }
-
     setIsLoading(true);
     setFetchError(null);
     try {
-      const rows = await fetchApprovedLaunches();
+      const { status, launches: rows } = await loadLaunchesState();
+      setSupabaseStatus(status);
       setLaunches(rows);
     } catch (err) {
+      setSupabaseStatus(getSupabaseConfigStatus());
       setFetchError(
         err instanceof Error
           ? err.message

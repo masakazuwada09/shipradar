@@ -204,7 +204,7 @@ export function DirectoryFeed({
             SUPABASE NOT CONNECTED YET
           </p>
           <p className="mt-2 max-w-md text-sm text-zinc-600 dark:text-zinc-400">
-            Configure{' '}
+            Add{' '}
             <code className="font-mono text-xs text-[#4d6400] dark:text-[#d1fe17]">
               VITE_SUPABASE_URL
             </code>{' '}
@@ -212,7 +212,8 @@ export function DirectoryFeed({
             <code className="font-mono text-xs text-[#4d6400] dark:text-[#d1fe17]">
               VITE_SUPABASE_ANON_KEY
             </code>{' '}
-            or click below to connect via localStorage for instant preview.
+            in Settings → Secrets for all live visitors, or click below to
+            connect in this browser.
           </p>
           <button
             type="button"

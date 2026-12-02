@@ -3,6 +3,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import {
   clearLocalSupabaseConfig,
   getSupabaseConfig,
+  getSupabaseConfigStatus,
   saveLocalSupabaseConfig,
   SUPABASE_SETUP_SQL,
 } from '../lib/supabaseClient';
@@ -20,14 +21,17 @@ export function SupabaseModal({
 }: SupabaseModalProps) {
   const [url, setUrl] = useState('');
   const [anonKey, setAnonKey] = useState('');
-  const [source, setSource] = useState<'env' | 'localStorage' | 'none'>('none');
+  const [source, setSource] = useState<
+    'server' | 'env' | 'localStorage' | 'none'
+  >('none');
   const [error, setError] = useState<string | null>(null);
   const [copiedSql, setCopiedSql] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
+    const status = getSupabaseConfigStatus();
     const cfg = getSupabaseConfig();
-    setSource(cfg.source);
+    setSource(status.source);
     if (cfg.source === 'localStorage') {
       setUrl(cfg.url);
       setAnonKey(cfg.anonKey);
@@ -106,11 +110,13 @@ export function SupabaseModal({
                 CONNECT SUPABASE DB
               </h2>
               <p className="mt-0.5 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
-                {source === 'env'
-                  ? 'Active via VITE_SUPABASE_URL environment variables.'
-                  : source === 'localStorage'
-                    ? 'Active via localStorage preview configuration.'
-                    : 'Paste your Supabase URL and public Anon Key to persist live launches.'}
+                {source === 'server'
+                  ? 'Active via server Secrets (live for all visitors).'
+                  : source === 'env'
+                    ? 'Active via VITE_SUPABASE_URL environment variables.'
+                    : source === 'localStorage'
+                      ? 'Active in this browser via localStorage. Add Secrets for live visitors.'
+                      : 'Add VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY in Secrets for live, or save here for browser preview.'}
               </p>
             </div>
           </div>

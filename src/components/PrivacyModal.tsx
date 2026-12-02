@@ -94,7 +94,7 @@ export function PrivacyModal({ isOpen, onClose }: PrivacyModalProps) {
             <strong className="font-semibold text-zinc-950 dark:text-white">
               Dodo Payments Checkout:
             </strong>{' '}
-            Featured Spot ($29) and Hero Booster ($69) purchases are processed
+            Featured Spot ($9) and Hero Booster ($19) purchases are processed
             externally by Dodo Payments and validated via Dodo Payments&rsquo;
             license validation API.
           </p>

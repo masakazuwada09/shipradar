@@ -1,8 +1,8 @@
 export const FEATURED_CHECKOUT_URL =
-  'https://checkout.dodopayments.com/buy/shipradar-featured-pass-29';
+  'https://checkout.dodopayments.com/buy/shipradar-featured-pass-9';
 
 export const HERO_CHECKOUT_URL =
-  'https://checkout.dodopayments.com/buy/shipradar-hero-bundle-69';
+  'https://checkout.dodopayments.com/buy/shipradar-hero-bundle-19';
 
 export const DODO_LICENSE_VALIDATE_URL =
   'https://live.dodopayments.com/licenses/validate';
@@ -40,7 +40,7 @@ export const LAUNCH_TIERS: PricingTierInfo[] = [
   {
     id: 'featured',
     name: 'Featured Spot',
-    priceLabel: '$29',
+    priceLabel: '$9',
     cadence: 'One-time',
     audience: 'For launches seeking sustained visibility',
     description:
@@ -54,7 +54,7 @@ export const LAUNCH_TIERS: PricingTierInfo[] = [
   {
     id: 'hero',
     name: 'Launch Booster Hero',
-    priceLabel: '$69',
+    priceLabel: '$19',
     cadence: 'One-time',
     audience: 'For flagship releases & peak launch traffic',
     description:

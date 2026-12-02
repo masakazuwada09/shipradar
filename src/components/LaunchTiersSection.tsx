@@ -98,8 +98,8 @@ export function LaunchTiersSection({ onSelectTier }: LaunchTiersSectionProps) {
                 {tier.id === 'free'
                   ? '+ SUBMIT YOUR SHIP (FREE)'
                   : tier.id === 'featured'
-                    ? '⚡ CLAIM FEATURED SPOT ($29)'
-                    : '⚡ CLAIM HERO BOOSTER ($69)'}
+                    ? '⚡ CLAIM FEATURED SPOT ($9)'
+                    : '⚡ CLAIM HERO BOOSTER ($19)'}
               </button>
             </div>
           );

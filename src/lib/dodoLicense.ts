@@ -33,7 +33,7 @@ export async function validateDodoLicenseKey(
       return {
         valid: false,
         normalizedKey: upperKey,
-        message: `${DEV_TEST_KEYS.featured} is valid for Featured Spot ($29). Use ${DEV_TEST_KEYS.hero} for Launch Booster Hero.`,
+        message: `${DEV_TEST_KEYS.featured} is valid for Featured Spot ($9). Use ${DEV_TEST_KEYS.hero} for Launch Booster Hero.`,
       };
     }
     return { valid: true, normalizedKey: upperKey };

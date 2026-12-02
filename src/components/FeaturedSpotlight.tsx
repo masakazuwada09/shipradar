@@ -60,7 +60,7 @@ export function FeaturedSpotlight({
           onClick={() => onOpenSubmit('featured')}
           className="pointer-events-auto self-start sm:self-auto font-mono text-xs font-bold uppercase tracking-wide text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          ⚡ LOCK FEATURED SPOT ($29) →
+          ⚡ LOCK FEATURED SPOT ($9) →
         </button>
       </div>
 
@@ -92,7 +92,7 @@ export function FeaturedSpotlight({
             onClick={() => onOpenSubmit('featured')}
             className="rounded border border-amber-500/60 bg-amber-500/15 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wide text-amber-800 hover:bg-amber-500/25 dark:border-amber-500/50 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            ⚡ CLAIM FEATURED SPOT ($29)
+            ⚡ CLAIM FEATURED SPOT ($9)
           </button>
         </div>
       ) : (
