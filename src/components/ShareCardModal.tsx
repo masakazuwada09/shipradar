@@ -62,21 +62,21 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-card-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 dark:bg-black/80 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl rounded-lg border border-zinc-800 bg-[#09090b] p-6 shadow-2xl">
-        <div className="flex items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+      <div className="w-full max-w-2xl rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#09090b] p-6 shadow-2xl">
+        <div className="flex items-center justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-4">
           <div>
             <h2
               id="share-card-title"
-              className="font-display text-lg font-extrabold uppercase tracking-tight text-white"
+              className="font-display text-lg font-extrabold uppercase tracking-tight text-zinc-950 dark:text-white"
             >
               SHARE LAUNCH CARD
             </h2>
-            <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+            <p className="mt-0.5 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
               1200×630 dark-obsidian PNG generated via HTML5 Canvas.
             </p>
           </div>
@@ -84,13 +84,13 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close share card modal"
-            className="rounded border border-zinc-800 p-1.5 text-zinc-400 hover:border-zinc-600 hover:text-white transition-colors cursor-pointer"
+            className="rounded border border-zinc-200 p-1.5 text-zinc-500 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-5 overflow-hidden rounded border border-zinc-800 bg-[#07080a]">
+        <div className="mt-5 overflow-hidden rounded border border-zinc-200 dark:border-zinc-800 bg-[#07080a]">
           <canvas
             ref={canvasRef}
             className="block h-auto w-full"
@@ -102,7 +102,7 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
           <button
             type="button"
             onClick={handleDownloadPng}
-            className="inline-flex items-center justify-center gap-1.5 rounded border border-[#d1fe17]/60 bg-[#d1fe17] px-4 py-2.5 font-mono text-xs font-bold uppercase text-zinc-950 shadow-[0_0_20px_rgba(209,254,23,0.22)] hover:bg-[#dcff4d] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 rounded border border-[#4d6400]/30 dark:border-[#d1fe17]/60 bg-[#d1fe17] px-4 py-2.5 font-mono text-xs font-bold uppercase text-zinc-950 shadow-[0_0_20px_rgba(209,254,23,0.22)] hover:bg-[#dcff4d] transition-colors cursor-pointer whitespace-nowrap"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>DOWNLOAD PNG</span>
@@ -111,11 +111,11 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
           <button
             type="button"
             onClick={() => copyText(shareText, 'post')}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-zinc-700 bg-[#0d1015] px-4 py-2.5 font-mono text-xs font-bold uppercase text-white hover:border-[#d1fe17]/50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] px-4 py-2.5 font-mono text-xs font-bold uppercase dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors cursor-pointer whitespace-nowrap"
           >
             {copiedType === 'post' ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[#d1fe17]" />
+                <Check className="h-3.5 w-3.5 text-[#4d6400] dark:text-[#d1fe17]" />
                 <span>COPIED POST</span>
               </>
             ) : (
@@ -129,11 +129,11 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
           <button
             type="button"
             onClick={() => copyText(markdownBadge, 'badge')}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-zinc-700 bg-[#0d1015] px-4 py-2.5 font-mono text-xs font-bold uppercase text-white hover:border-[#d1fe17]/50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] px-4 py-2.5 font-mono text-xs font-bold uppercase dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors cursor-pointer whitespace-nowrap"
           >
             {copiedType === 'badge' ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[#d1fe17]" />
+                <Check className="h-3.5 w-3.5 text-[#4d6400] dark:text-[#d1fe17]" />
                 <span>COPIED BADGE</span>
               </>
             ) : (
@@ -148,7 +148,7 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
             href={tweetIntentUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 rounded border border-zinc-700 bg-[#0d1015] px-4 py-2.5 font-mono text-xs font-bold uppercase text-white hover:border-[#d1fe17]/50 transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] px-4 py-2.5 font-mono text-xs font-bold uppercase dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors whitespace-nowrap"
           >
             <span>POST ON X</span>
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

@@ -191,23 +191,23 @@ export function SubmitModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="submit-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 dark:bg-black/80 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) resetAndClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-zinc-800 bg-[#09090b] p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-4">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#09090b] p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-4">
           <div>
             <h2
               id="submit-modal-title"
-              className="font-display text-lg font-extrabold uppercase tracking-tight text-white"
+              className="font-display text-lg font-extrabold uppercase tracking-tight text-zinc-950 dark:text-white"
             >
               {submittedLaunch
                 ? 'SHIPPED TO LIVE LEADERBOARD'
                 : 'SUBMIT YOUR DEC 2026 SHIP'}
             </h2>
-            <p className="mt-1 font-mono text-[11px] text-zinc-400">
+            <p className="mt-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
               {submittedLaunch
                 ? 'Inserted into public.launches and live now.'
                 : 'Submit free in 15 seconds or verify a Dodo Payments license key.'}
@@ -217,7 +217,7 @@ export function SubmitModal({
             type="button"
             onClick={resetAndClose}
             aria-label="Close modal"
-            className="rounded border border-zinc-800 p-1.5 text-zinc-400 hover:border-zinc-600 hover:text-white transition-colors cursor-pointer"
+            className="rounded border border-zinc-200 p-1.5 text-zinc-500 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -225,12 +225,12 @@ export function SubmitModal({
 
         {submittedLaunch ? (
           <div className="mt-5 space-y-5">
-            <div className="rounded-lg border border-[#d1fe17]/40 bg-[#d1fe17]/10 p-4">
+            <div className="rounded-lg border border-[#7ea600]/50 bg-[#d1fe17]/20 dark:border-[#d1fe17]/40 dark:bg-[#d1fe17]/10 p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-display text-base font-extrabold text-white">
+                <span className="font-display text-base font-extrabold text-zinc-950 dark:text-white">
                   {submittedLaunch.name}
                 </span>
-                <span className="font-mono text-xs font-bold uppercase text-[#d1fe17]">
+                <span className="font-mono text-xs font-bold uppercase text-[#4d6400] dark:text-[#d1fe17]">
                   {submittedLaunch.tier === 'hero'
                     ? 'HERO BOOSTER'
                     : submittedLaunch.tier === 'featured'
@@ -238,20 +238,20 @@ export function SubmitModal({
                       : 'SHIPPED'}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-zinc-300">
+              <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">
                 {submittedLaunch.tagline}
               </p>
             </div>
 
             <div>
-              <label className="block font-mono text-xs font-bold uppercase text-zinc-300">
+              <label className="block font-mono text-xs font-bold uppercase text-zinc-700 dark:text-zinc-300">
                 MARKDOWN &ldquo;FEATURED ON SHIPRADAR&rdquo; BADGE
               </label>
-              <p className="mt-1 text-xs text-zinc-400">
+              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
                 Drop this into your README or footer to share your December
                 2026 sprint launch.
               </p>
-              <div className="mt-2.5 rounded border border-zinc-800 bg-[#0d1015] p-3 font-mono text-xs text-zinc-200 break-all">
+              <div className="mt-2.5 rounded border border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-[#0d1015] p-3 font-mono text-xs dark:text-zinc-200 break-all">
                 {buildShipRadarMarkdownBadge(
                   submittedLaunch.name,
                   submittedLaunch.url
@@ -260,11 +260,11 @@ export function SubmitModal({
               <button
                 type="button"
                 onClick={handleCopyBadge}
-                className="mt-2.5 inline-flex items-center gap-1.5 rounded border border-zinc-700 bg-[#0d1015] px-3.5 py-2 font-mono text-xs font-bold uppercase text-white hover:border-[#d1fe17]/50 transition-colors cursor-pointer"
+                className="mt-2.5 inline-flex items-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] px-3.5 py-2 font-mono text-xs font-bold uppercase dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors cursor-pointer"
               >
                 {copiedBadge ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#d1fe17]" />
+                    <Check className="h-3.5 w-3.5 text-[#4d6400] dark:text-[#d1fe17]" />
                     <span>COPIED BADGE</span>
                   </>
                 ) : (
@@ -276,7 +276,7 @@ export function SubmitModal({
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-zinc-800 pt-4">
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-zinc-200 dark:border-zinc-800 pt-4">
               <button
                 type="button"
                 onClick={() => {
@@ -284,7 +284,7 @@ export function SubmitModal({
                   resetAndClose();
                   onOpenShareCard(target);
                 }}
-                className="inline-flex items-center gap-1.5 rounded border border-zinc-700 bg-[#0d1015] px-4 py-2 font-mono text-xs font-bold uppercase text-white hover:border-[#d1fe17]/50 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] px-4 py-2 font-mono text-xs font-bold uppercase dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors cursor-pointer"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 <span>DOWNLOAD PNG CARD</span>
@@ -292,7 +292,7 @@ export function SubmitModal({
               <button
                 type="button"
                 onClick={resetAndClose}
-                className="rounded border border-[#d1fe17]/60 bg-[#d1fe17] px-5 py-2 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-[#dcff4d] transition-colors cursor-pointer"
+                className="rounded border border-[#4d6400]/30 dark:border-[#d1fe17]/60 bg-[#d1fe17] px-5 py-2 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-[#dcff4d] transition-colors cursor-pointer"
               >
                 VIEW LEADERBOARD
               </button>
@@ -302,7 +302,7 @@ export function SubmitModal({
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             {!isSupabaseConfigured && (
               <div className="flex items-center justify-between gap-3 rounded border border-amber-500/40 bg-amber-500/10 p-3.5">
-                <p className="text-xs text-amber-200">
+                <p className="text-xs text-amber-800 dark:text-amber-200">
                   Supabase is not connected yet. Connect your URL &amp; Anon Key
                   to publish.
                 </p>
@@ -323,7 +323,7 @@ export function SubmitModal({
               <div>
                 <label
                   htmlFor="app-name"
-                  className="block font-mono text-[11px] font-bold uppercase text-zinc-300"
+                  className="block font-mono text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-300"
                 >
                   App Name
                 </label>
@@ -334,14 +334,14 @@ export function SubmitModal({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. KestrelSQL"
-                  className="mt-1.5 w-full rounded border border-zinc-800 bg-[#0d1015] px-3.5 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-[#d1fe17] focus:outline-none"
+                  className="mt-1.5 w-full rounded border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-[#d1fe17] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="app-category"
-                  className="block font-mono text-[11px] font-bold uppercase text-zinc-300"
+                  className="block font-mono text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-300"
                 >
                   Category
                 </label>
@@ -351,7 +351,7 @@ export function SubmitModal({
                   onChange={(e) =>
                     setCategory(e.target.value as LaunchCategory)
                   }
-                  className="mt-1.5 w-full rounded border border-zinc-800 bg-[#0d1015] px-3.5 py-2 text-sm text-white focus:border-[#d1fe17] focus:outline-none"
+                  className="mt-1.5 w-full rounded border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-sm text-zinc-950 focus:border-zinc-900 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-white dark:focus:border-[#d1fe17] focus:outline-none"
                 >
                   {SUBMIT_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -366,7 +366,7 @@ export function SubmitModal({
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="app-tagline"
-                  className="block font-mono text-[11px] font-bold uppercase text-zinc-300"
+                  className="block font-mono text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-300"
                 >
                   Tagline
                 </label>
@@ -382,7 +382,7 @@ export function SubmitModal({
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
                 placeholder="One-line pitch describing what your app solves"
-                className="mt-1.5 w-full rounded border border-zinc-800 bg-[#0d1015] px-3.5 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-[#d1fe17] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-[#d1fe17] focus:outline-none"
               />
             </div>
 
@@ -390,7 +390,7 @@ export function SubmitModal({
               <div>
                 <label
                   htmlFor="app-url"
-                  className="block font-mono text-[11px] font-bold uppercase text-zinc-300"
+                  className="block font-mono text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-300"
                 >
                   Website URL
                 </label>
@@ -401,14 +401,14 @@ export function SubmitModal({
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder="https://yourapp.com"
-                  className="mt-1.5 w-full rounded border border-zinc-800 bg-[#0d1015] px-3.5 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-[#d1fe17] focus:outline-none"
+                  className="mt-1.5 w-full rounded border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-[#d1fe17] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="maker-handle"
-                  className="block font-mono text-[11px] font-bold uppercase text-zinc-300"
+                  className="block font-mono text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-300"
                 >
                   Maker X Handle
                 </label>
@@ -419,14 +419,14 @@ export function SubmitModal({
                   value={makerHandle}
                   onChange={(e) => setMakerHandle(e.target.value)}
                   placeholder="@yourhandle"
-                  className="mt-1.5 w-full rounded border border-zinc-800 bg-[#0d1015] px-3.5 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-[#d1fe17] focus:outline-none"
+                  className="mt-1.5 w-full rounded border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-[#d1fe17] focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Listing Tier Selector */}
             <div className="pt-1">
-              <span className="block font-mono text-[11px] font-bold uppercase text-zinc-300">
+              <span className="block font-mono text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-300">
                 Listing Tier
               </span>
               <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -464,22 +464,22 @@ export function SubmitModal({
                       className={`flex flex-col items-start rounded border p-3 text-left transition-colors duration-150 cursor-pointer ${
                         selected
                           ? option.id === 'hero'
-                            ? 'border-[#d1fe17] bg-[#d1fe17]/15'
+                            ? 'border-[#7ea600] bg-[#d1fe17]/20 dark:border-[#d1fe17] dark:bg-[#d1fe17]/15'
                             : option.id === 'featured'
-                              ? 'border-amber-400 bg-amber-500/15'
-                              : 'border-zinc-400 bg-zinc-900'
-                          : 'border-zinc-800 bg-[#0d1015] hover:border-zinc-600'
+                              ? 'border-amber-500 bg-amber-500/15 dark:border-amber-400 dark:bg-amber-500/15'
+                              : 'border-zinc-900 bg-zinc-100 dark:border-zinc-400 dark:bg-zinc-900'
+                          : 'border-zinc-200 bg-zinc-50 hover:border-zinc-400 dark:border-zinc-800 dark:bg-[#0d1015] dark:hover:border-zinc-600'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-1 font-mono">
-                        <span className="text-[11px] font-bold text-white">
+                        <span className="text-[11px] font-bold text-zinc-950 dark:text-white">
                           {option.label}
                         </span>
-                        <span className="text-xs font-bold text-[#d1fe17] tabular-nums">
+                        <span className="text-xs font-bold text-[#4d6400] dark:text-[#d1fe17] tabular-nums">
                           {option.price}
                         </span>
                       </div>
-                      <span className="mt-1 text-[11px] text-zinc-400">
+                      <span className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-400">
                         {option.note}
                       </span>
                     </button>
@@ -490,15 +490,15 @@ export function SubmitModal({
 
             {/* Dodo Payments Checkout & License Key Validation */}
             {tier !== 'free' && (
-              <div className="rounded border border-amber-500/40 bg-amber-500/[0.06] p-4 space-y-3">
+              <div className="rounded border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/[0.06] p-4 space-y-3">
                 <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="font-mono text-xs font-bold uppercase text-white">
+                    <p className="font-mono text-xs font-bold uppercase text-zinc-950 dark:text-white">
                       {tier === 'hero'
                         ? 'HERO BOOSTER BUNDLE ($69)'
                         : 'FEATURED SPOT PASS ($29)'}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">
+                    <p className="mt-0.5 text-[11px] text-zinc-600 dark:text-zinc-400">
                       Complete checkout via Dodo Payments, then validate your
                       license key below.
                     </p>
@@ -521,13 +521,13 @@ export function SubmitModal({
                 <div>
                   <label
                     htmlFor="license-key"
-                    className="flex items-center justify-between font-mono text-[11px] font-semibold text-zinc-300"
+                    className="flex items-center justify-between font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300"
                   >
                     <span className="inline-flex items-center gap-1">
-                      <KeyRound className="h-3 w-3 text-amber-400" />
+                      <KeyRound className="h-3 w-3 text-amber-600 dark:text-amber-400" />
                       LICENSE KEY
                     </span>
-                    <span className="text-zinc-400">
+                    <span className="text-zinc-500 dark:text-zinc-400">
                       Test:{' '}
                       {tier === 'hero'
                         ? DEV_TEST_KEYS.hero
@@ -545,7 +545,7 @@ export function SubmitModal({
                           ? DEV_TEST_KEYS.hero
                           : DEV_TEST_KEYS.featured
                       }
-                      className="flex-1 rounded border border-zinc-800 bg-[#07080a] px-3 py-1.5 font-mono text-xs text-white placeholder:text-zinc-600 focus:border-amber-400 focus:outline-none"
+                      className="flex-1 rounded border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-amber-500 dark:border-zinc-800 dark:bg-[#07080a] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-amber-400 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -556,7 +556,7 @@ export function SubmitModal({
                             : DEV_TEST_KEYS.featured
                         )
                       }
-                      className="rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-zinc-200 hover:border-zinc-500 transition-colors whitespace-nowrap cursor-pointer"
+                      className="rounded border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-[11px] font-semibold text-zinc-700 hover:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-500 transition-colors whitespace-nowrap cursor-pointer"
                     >
                       USE TEST KEY
                     </button>
@@ -568,25 +568,25 @@ export function SubmitModal({
             {error && (
               <p
                 role="alert"
-                className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200"
+                className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-200"
               >
                 {error}
               </p>
             )}
 
-            <div className="flex items-center justify-end gap-3 border-t border-zinc-800 pt-4">
+            <div className="flex items-center justify-end gap-3 border-t border-zinc-200 dark:border-zinc-800 pt-4">
               <button
                 type="button"
                 onClick={resetAndClose}
                 disabled={isSubmitting}
-                className="rounded border border-zinc-800 bg-[#0d1015] px-4 py-2 font-mono text-xs font-semibold uppercase text-zinc-300 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                className="rounded border border-zinc-300 bg-zinc-50 px-4 py-2 font-mono text-xs font-semibold uppercase text-zinc-700 hover:text-zinc-950 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-zinc-300 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
               >
                 CANCEL
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-2 rounded border border-[#d1fe17]/60 bg-[#d1fe17] px-5 py-2 font-mono text-xs font-bold uppercase text-zinc-950 shadow-[0_0_20px_rgba(209,254,23,0.22)] hover:bg-[#dcff4d] transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded border border-[#4d6400]/30 dark:border-[#d1fe17]/60 bg-[#d1fe17] px-5 py-2 font-mono text-xs font-bold uppercase text-zinc-950 shadow-[0_0_20px_rgba(209,254,23,0.22)] hover:bg-[#dcff4d] transition-colors cursor-pointer disabled:opacity-60"
               >
                 {isSubmitting && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

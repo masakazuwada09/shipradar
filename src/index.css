@@ -12,6 +12,7 @@
   html {
     background-color: #f4f5f7;
     color: #09090b;
+    color-scheme: light;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
@@ -19,6 +20,7 @@
   html.dark {
     background-color: #07080a;
     color: #f4f4f5;
+    color-scheme: dark;
   }
 
   body {

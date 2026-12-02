@@ -59,9 +59,9 @@ export default function App() {
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem('shipradar_theme') !== 'light';
+      return window.localStorage.getItem('shipradar_theme_v2') === 'dark';
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -70,7 +70,10 @@ export default function App() {
     root.classList.toggle('dark', isDark);
     root.classList.toggle('light', !isDark);
     try {
-      window.localStorage.setItem('shipradar_theme', isDark ? 'dark' : 'light');
+      window.localStorage.setItem(
+        'shipradar_theme_v2',
+        isDark ? 'dark' : 'light'
+      );
     } catch {
       // Ignore storage errors
     }

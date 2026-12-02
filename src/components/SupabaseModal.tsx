@@ -86,26 +86,26 @@ export function SupabaseModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="supabase-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 dark:bg-black/80 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-zinc-800 bg-[#09090b] p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-4">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#09090b] p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-4">
           <div className="flex items-center gap-2.5">
             <Database
-              className="h-5 w-5 text-[#d1fe17]"
+              className="h-5 w-5 text-[#4d6400] dark:text-[#d1fe17]"
               aria-hidden="true"
             />
             <div>
               <h2
                 id="supabase-modal-title"
-                className="font-display text-lg font-extrabold uppercase tracking-tight text-white"
+                className="font-display text-lg font-extrabold uppercase tracking-tight text-zinc-950 dark:text-white"
               >
                 CONNECT SUPABASE DB
               </h2>
-              <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+              <p className="mt-0.5 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
                 {source === 'env'
                   ? 'Active via VITE_SUPABASE_URL environment variables.'
                   : source === 'localStorage'
@@ -118,7 +118,7 @@ export function SupabaseModal({
             type="button"
             onClick={onClose}
             aria-label="Close Supabase settings"
-            className="rounded border border-zinc-800 p-1.5 text-zinc-400 hover:border-zinc-600 hover:text-white transition-colors cursor-pointer"
+            className="rounded border border-zinc-200 p-1.5 text-zinc-500 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -128,7 +128,7 @@ export function SupabaseModal({
           <div>
             <label
               htmlFor="supabase-url"
-              className="block font-mono text-[11px] font-bold uppercase text-zinc-300"
+              className="block font-mono text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-300"
             >
               Supabase Project URL
             </label>
@@ -139,14 +139,14 @@ export function SupabaseModal({
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://your-project-ref.supabase.co"
-              className="mt-1.5 w-full rounded border border-zinc-800 bg-[#0d1015] px-3.5 py-2 font-mono text-xs text-white placeholder:text-zinc-600 focus:border-[#d1fe17] focus:outline-none"
+              className="mt-1.5 w-full rounded border border-zinc-300 bg-zinc-50 px-3.5 py-2 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-[#d1fe17] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="supabase-anon-key"
-              className="block font-mono text-[11px] font-bold uppercase text-zinc-300"
+              className="block font-mono text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-300"
             >
               Supabase Anon Key (Public Browser Key)
             </label>
@@ -157,14 +157,14 @@ export function SupabaseModal({
               value={anonKey}
               onChange={(e) => setAnonKey(e.target.value)}
               placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-              className="mt-1.5 w-full rounded border border-zinc-800 bg-[#0d1015] px-3.5 py-2 font-mono text-xs text-white placeholder:text-zinc-600 focus:border-[#d1fe17] focus:outline-none"
+              className="mt-1.5 w-full rounded border border-zinc-300 bg-zinc-50 px-3.5 py-2 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-[#d1fe17] focus:outline-none"
             />
           </div>
 
           {error && (
             <p
               role="alert"
-              className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200"
+              className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-200"
             >
               {error}
             </p>
@@ -175,7 +175,7 @@ export function SupabaseModal({
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex items-center gap-1.5 rounded border border-zinc-800 bg-[#0d1015] px-3 py-2 font-mono text-xs font-semibold uppercase text-zinc-300 hover:border-red-500/40 hover:text-red-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 px-3 py-2 font-mono text-xs font-semibold uppercase text-zinc-700 hover:border-red-500/40 hover:text-red-600 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-zinc-300 dark:hover:border-red-500/40 dark:hover:text-red-300 transition-colors cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>DISCONNECT KEY</span>
@@ -190,13 +190,13 @@ export function SupabaseModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded border border-zinc-800 bg-[#0d1015] px-4 py-2 font-mono text-xs font-semibold uppercase text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="rounded border border-zinc-300 bg-zinc-50 px-4 py-2 font-mono text-xs font-semibold uppercase text-zinc-700 hover:text-zinc-950 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-zinc-300 dark:hover:text-white transition-colors cursor-pointer"
               >
                 CANCEL
               </button>
               <button
                 type="submit"
-                className="rounded border border-[#d1fe17]/60 bg-[#d1fe17] px-4 py-2 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-[#dcff4d] transition-colors cursor-pointer"
+                className="rounded border border-[#4d6400]/30 dark:border-[#d1fe17]/60 bg-[#d1fe17] px-4 py-2 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-[#dcff4d] transition-colors cursor-pointer"
               >
                 SAVE &amp; CONNECT
               </button>
@@ -204,19 +204,19 @@ export function SupabaseModal({
           </div>
         </form>
 
-        <div className="mt-6 border-t border-zinc-800 pt-5">
+        <div className="mt-6 border-t border-zinc-200 dark:border-zinc-800 pt-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-xs font-bold uppercase text-zinc-200">
+            <span className="font-mono text-xs font-bold uppercase text-zinc-800 dark:text-zinc-200">
               REQUIRED POSTGRES SCHEMA &amp; RPC
             </span>
             <button
               type="button"
               onClick={handleCopySql}
-              className="inline-flex items-center gap-1.5 rounded border border-zinc-700 bg-[#0d1015] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-zinc-300 hover:border-[#d1fe17]/50 hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-zinc-700 hover:border-zinc-900 hover:text-zinc-950 dark:border-zinc-700 dark:bg-[#0d1015] dark:text-zinc-300 dark:hover:border-[#d1fe17]/50 dark:hover:text-white transition-colors cursor-pointer"
             >
               {copiedSql ? (
                 <>
-                  <Check className="h-3 w-3 text-[#d1fe17]" />
+                  <Check className="h-3 w-3 text-[#4d6400] dark:text-[#d1fe17]" />
                   <span>COPIED</span>
                 </>
               ) : (
@@ -227,7 +227,7 @@ export function SupabaseModal({
               )}
             </button>
           </div>
-          <pre className="mt-2.5 max-h-48 overflow-auto rounded border border-zinc-800 bg-[#07080a] p-3 font-mono text-[11px] leading-relaxed text-zinc-300">
+          <pre className="mt-2.5 max-h-48 overflow-auto rounded border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] leading-relaxed text-zinc-800 dark:border-zinc-800 dark:bg-[#07080a] dark:text-zinc-300">
             {SUPABASE_SETUP_SQL}
           </pre>
         </div>
