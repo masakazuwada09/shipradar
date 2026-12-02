@@ -201,7 +201,8 @@ export async function fetchApprovedLaunches(): Promise<ProductLaunch[]> {
 export async function insertLaunch(
   input: NewLaunchInput
 ): Promise<ProductLaunch> {
-  if (serverSupabaseActive) {
+  const client = getSupabaseClient();
+  if (serverSupabaseActive || !client) {
     const res = await fetch('/api/launches', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -216,15 +217,9 @@ export async function insertLaunch(
         payload.error || 'Failed to submit launch to Supabase.'
       );
     }
+    serverSupabaseActive = true;
     recordVotedLaunchId(payload.launch.id);
     return payload.launch;
-  }
-
-  const client = getSupabaseClient();
-  if (!client) {
-    throw new Error(
-      'Supabase is not configured. Connect your Supabase project first.'
-    );
   }
 
   const normalizedHandle = input.maker_handle.trim().startsWith('@')

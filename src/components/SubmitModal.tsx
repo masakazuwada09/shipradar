@@ -1,8 +1,10 @@
 import {
   Check,
+  CheckCircle2,
   Copy,
   ExternalLink,
   Loader2,
+  Lock,
   Share2,
   Sparkles,
   X,
@@ -12,6 +14,7 @@ import {
   POLAR_FEATURED_CHECKOUT_URL,
   POLAR_HERO_CHECKOUT_URL,
 } from '../config/payments';
+import { savePendingPolarLaunch } from '../lib/polarPendingLaunch';
 import {
   buildShipRadarMarkdownBadge,
   normalizeAndValidateHttpUrl,
@@ -26,6 +29,8 @@ import {
 interface SubmitModalProps {
   isOpen: boolean;
   initialTier: LaunchTier;
+  initialSubmittedLaunch?: ProductLaunch | null;
+  confirmedCheckoutId?: string | null;
   onClose: () => void;
   onSubmitLaunch: (input: NewLaunchInput) => Promise<ProductLaunch>;
   onOpenShareCard: (launch: ProductLaunch) => void;
@@ -42,6 +47,8 @@ const SUBMIT_CATEGORIES: LaunchCategory[] = [
 export function SubmitModal({
   isOpen,
   initialTier,
+  initialSubmittedLaunch = null,
+  confirmedCheckoutId = null,
   onClose,
   onSubmitLaunch,
   onOpenShareCard,
@@ -55,7 +62,7 @@ export function SubmitModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedLaunch, setSubmittedLaunch] = useState<ProductLaunch | null>(
-    null
+    initialSubmittedLaunch
   );
   const [copiedBadge, setCopiedBadge] = useState(false);
 
@@ -63,8 +70,9 @@ export function SubmitModal({
     if (isOpen) {
       setTier(initialTier);
       setError(null);
+      setSubmittedLaunch(initialSubmittedLaunch);
     }
-  }, [isOpen, initialTier]);
+  }, [isOpen, initialTier, initialSubmittedLaunch]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -76,6 +84,21 @@ export function SubmitModal({
   }, [isOpen, isSubmitting, onClose]);
 
   if (!isOpen) return null;
+
+  const trimmedName = name.trim();
+  const trimmedTagline = tagline.trim();
+  const validatedUrl = normalizeAndValidateHttpUrl(url);
+  const trimmedHandle = makerHandle.trim();
+
+  const missingFields: string[] = [];
+  if (!trimmedName) missingFields.push('App Name');
+  if (trimmedTagline.length < 8) missingFields.push('Tagline (8+ chars)');
+  if (!validatedUrl) missingFields.push('Valid Website URL');
+  if (!trimmedHandle) missingFields.push('Maker X Handle');
+
+  const isFormReady = missingFields.length === 0;
+  const isPaidTier = tier === 'featured' || tier === 'hero';
+  const hasPaidReturn = Boolean(confirmedCheckoutId);
 
   const resetAndClose = () => {
     if (isSubmitting) return;
@@ -94,22 +117,23 @@ export function SubmitModal({
     e.preventDefault();
     setError(null);
 
-    if (!name.trim()) {
-      setError('Please enter your app name.');
-      return;
-    }
-    if (!tagline.trim() || tagline.trim().length < 8) {
-      setError('Please enter a tagline (at least 8 characters, max 140).');
+    if (isPaidTier && !hasPaidReturn) {
       return;
     }
 
-    const validatedUrl = normalizeAndValidateHttpUrl(url);
+    if (!trimmedName) {
+      setError('Please enter your app name.');
+      return;
+    }
+    if (trimmedTagline.length < 8) {
+      setError('Please enter a tagline (at least 8 characters, max 140).');
+      return;
+    }
     if (!validatedUrl) {
       setError('Please enter a valid https:// website URL.');
       return;
     }
-
-    if (!makerHandle.trim()) {
+    if (!trimmedHandle) {
       setError('Please enter your Maker X handle (e.g. @builder).');
       return;
     }
@@ -118,11 +142,11 @@ export function SubmitModal({
 
     try {
       const created = await onSubmitLaunch({
-        name: name.trim(),
-        tagline: tagline.trim(),
+        name: trimmedName,
+        tagline: trimmedTagline,
         url: validatedUrl,
         category,
-        maker_handle: makerHandle.trim(),
+        maker_handle: trimmedHandle,
         tier,
         license_key: null,
       });
@@ -137,6 +161,19 @@ export function SubmitModal({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handlePolarCheckoutClick = () => {
+    if (!isFormReady || !validatedUrl) return;
+    savePendingPolarLaunch({
+      name: trimmedName,
+      tagline: trimmedTagline,
+      url: validatedUrl,
+      category,
+      maker_handle: trimmedHandle,
+      tier,
+      license_key: null,
+    });
   };
 
   const handleCopyBadge = async () => {
@@ -183,7 +220,7 @@ export function SubmitModal({
             <p className="mt-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
               {submittedLaunch
                 ? 'Live on ShipRadar now. Download your share card or copy your badge.'
-                : 'Submit free in 15 seconds or choose a Featured / Hero Spotlight tier.'}
+                : 'Submit free in 15 seconds or pay via Polar.sh for Featured / Hero Spotlight.'}
             </p>
           </div>
           <button
@@ -273,6 +310,18 @@ export function SubmitModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            {hasPaidReturn && (
+              <div className="rounded border border-[#4d6400]/40 bg-[#d1fe17]/20 dark:border-[#d1fe17]/40 dark:bg-[#d1fe17]/10 p-3.5">
+                <p className="font-mono text-xs font-bold uppercase text-[#4d6400] dark:text-[#d1fe17]">
+                  ✓ Polar.sh Payment Confirmed
+                </p>
+                <p className="mt-1 text-xs text-zinc-700 dark:text-zinc-300">
+                  Fill in your ship details below and publish straight to the
+                  spotlight.
+                </p>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label
@@ -442,9 +491,9 @@ export function SubmitModal({
               </div>
             </div>
 
-            {/* Polar.sh Checkout Callout (No License Key Required) */}
-            {tier !== 'free' && (
-              <div className="rounded border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/[0.06] p-4">
+            {/* Pay-First Polar.sh Checkout Gate for Paid Tiers */}
+            {isPaidTier && !hasPaidReturn && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/[0.06] p-4 space-y-3">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-zinc-950 dark:text-white">
@@ -459,23 +508,75 @@ export function SubmitModal({
                       </span>
                     </p>
                     <p className="mt-1 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
-                      Powered via Polar.sh checkout for the $100k Hackathon.
-                      Submit below to publish directly onto the spotlight.
+                      Pay first via Polar.sh checkout. Your ship details above
+                      will publish automatically upon checkout return.
                     </p>
                   </div>
-                  <a
-                    href={polarCheckoutUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded bg-amber-400 px-3 py-1.5 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <span>
-                      {tier === 'hero'
-                        ? 'Polar.sh Checkout ($19)'
-                        : 'Polar.sh Checkout ($9)'}
-                    </span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
+
+                  {isFormReady ? (
+                    <a
+                      href={polarCheckoutUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={handlePolarCheckoutClick}
+                      className="inline-flex items-center justify-center gap-1.5 rounded bg-amber-400 px-3.5 py-2 font-mono text-xs font-bold uppercase text-zinc-950 shadow-sm hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>
+                        {tier === 'hero'
+                          ? 'Pay via Polar.sh ($19)'
+                          : 'Pay via Polar.sh ($9)'}
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      className="inline-flex items-center justify-center gap-1.5 rounded border border-zinc-300 bg-zinc-200/80 px-3.5 py-2 font-mono text-xs font-bold uppercase text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-500 whitespace-nowrap shrink-0 cursor-not-allowed"
+                    >
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {tier === 'hero'
+                          ? 'Pay via Polar.sh ($19)'
+                          : 'Pay via Polar.sh ($9)'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Live input readiness indicator */}
+                <div
+                  className={`flex items-start gap-2 rounded border px-3 py-2 font-mono text-[11px] ${
+                    isFormReady
+                      ? 'border-[#4d6400]/35 bg-[#d1fe17]/25 text-zinc-900 dark:border-[#d1fe17]/40 dark:bg-[#d1fe17]/10 dark:text-[#d1fe17]'
+                      : 'border-zinc-300/80 bg-white/75 text-zinc-600 dark:border-zinc-800 dark:bg-[#09090b]/80 dark:text-zinc-400'
+                  }`}
+                >
+                  {isFormReady ? (
+                    <>
+                      <CheckCircle2
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4d6400] dark:text-[#d1fe17]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Inputs complete — click Pay via Polar.sh to continue.
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Fill in remaining fields to unlock Polar.sh:{' '}
+                        <strong className="font-semibold text-zinc-900 dark:text-zinc-200">
+                          {missingFields.join(', ')}
+                        </strong>
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -489,34 +590,37 @@ export function SubmitModal({
               </p>
             )}
 
-            <div className="flex items-center justify-end gap-3 border-t border-zinc-200 dark:border-zinc-800 pt-4">
-              <button
-                type="button"
-                onClick={resetAndClose}
-                disabled={isSubmitting}
-                className="rounded border border-zinc-300 bg-zinc-50 px-4 py-2 font-mono text-xs font-semibold uppercase text-zinc-700 hover:text-zinc-950 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-zinc-300 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-              >
-                CANCEL
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="inline-flex items-center gap-2 rounded border border-[#4d6400]/30 dark:border-[#d1fe17]/60 bg-[#d1fe17] px-5 py-2 font-mono text-xs font-bold uppercase text-zinc-950 shadow-[0_0_20px_rgba(209,254,23,0.22)] hover:bg-[#dcff4d] transition-colors cursor-pointer disabled:opacity-60"
-              >
-                {isSubmitting && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                )}
-                <span>
-                  {isSubmitting
-                    ? 'PUBLISHING...'
-                    : tier === 'free'
-                      ? '+ SUBMIT SHIP (FREE)'
-                      : tier === 'featured'
-                        ? '+ PUBLISH FEATURED ($9)'
-                        : '+ PUBLISH HERO ($19)'}
-                </span>
-              </button>
-            </div>
+            {/* Free tier or post-payment return action buttons only */}
+            {(!isPaidTier || hasPaidReturn) && (
+              <div className="flex items-center justify-end gap-3 border-t border-zinc-200 dark:border-zinc-800 pt-4">
+                <button
+                  type="button"
+                  onClick={resetAndClose}
+                  disabled={isSubmitting}
+                  className="rounded border border-zinc-300 bg-zinc-50 px-4 py-2 font-mono text-xs font-semibold uppercase text-zinc-700 hover:text-zinc-950 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-zinc-300 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  CANCEL
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-2 rounded border border-[#4d6400]/30 dark:border-[#d1fe17]/60 bg-[#d1fe17] px-5 py-2 font-mono text-xs font-bold uppercase text-zinc-950 shadow-[0_0_20px_rgba(209,254,23,0.22)] hover:bg-[#dcff4d] transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {isSubmitting && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  <span>
+                    {isSubmitting
+                      ? 'PUBLISHING...'
+                      : hasPaidReturn
+                        ? tier === 'hero'
+                          ? '+ PUBLISH PAID HERO'
+                          : '+ PUBLISH PAID FEATURED'
+                        : '+ SUBMIT SHIP (FREE)'}
+                  </span>
+                </button>
+              </div>
+            )}
           </form>
         )}
       </div>

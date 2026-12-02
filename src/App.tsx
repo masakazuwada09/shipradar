@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DirectoryFeed } from './components/DirectoryFeed';
 import { FeaturedSpotlight } from './components/FeaturedSpotlight';
 import { Footer } from './components/Footer';
@@ -15,6 +15,11 @@ import { PrivacyModal } from './components/PrivacyModal';
 import { RevenueLeaderboard } from './components/RevenueLeaderboard';
 import { ShareCardModal } from './components/ShareCardModal';
 import { SubmitModal } from './components/SubmitModal';
+import {
+  consumePendingPolarLaunch,
+  isCheckoutIdProcessed,
+  markCheckoutIdProcessed,
+} from './lib/polarPendingLaunch';
 import {
   getVotedLaunchIds,
   incrementUpvoteRpc,
@@ -47,6 +52,12 @@ export default function App() {
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
   const [submitInitialTier, setSubmitInitialTier] =
     useState<LaunchTier>('free');
+  const [modalSubmittedLaunch, setModalSubmittedLaunch] =
+    useState<ProductLaunch | null>(null);
+  const [confirmedCheckoutId, setConfirmedCheckoutId] = useState<string | null>(
+    null
+  );
+  const checkoutHandledRef = useRef(false);
   const [shareLaunchTarget, setShareLaunchTarget] =
     useState<ProductLaunch | null>(null);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
@@ -93,6 +104,43 @@ export default function App() {
   useEffect(() => {
     void loadLaunches();
   }, [loadLaunches]);
+
+  useEffect(() => {
+    if (checkoutHandledRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const rawCheckoutId = params.get('checkout_id')?.trim();
+    if (!rawCheckoutId || rawCheckoutId === '{CHECKOUT_ID}') return;
+
+    checkoutHandledRef.current = true;
+    const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+    window.history.replaceState({}, '', cleanUrl);
+
+    if (isCheckoutIdProcessed(rawCheckoutId)) return;
+
+    const pendingDraft = consumePendingPolarLaunch();
+    if (pendingDraft) {
+      void insertLaunch(pendingDraft)
+        .then((created) => {
+          markCheckoutIdProcessed(rawCheckoutId);
+          setLaunches((current) =>
+            sortLaunchesByTierAndUpvotes([created, ...current])
+          );
+          setVotedIds(getVotedLaunchIds());
+          setSubmitInitialTier(created.tier);
+          setModalSubmittedLaunch(created);
+          setIsSubmitOpen(true);
+        })
+        .catch(() => {
+          setConfirmedCheckoutId(rawCheckoutId);
+          setSubmitInitialTier(pendingDraft.tier);
+          setIsSubmitOpen(true);
+        });
+    } else {
+      setConfirmedCheckoutId(rawCheckoutId);
+      setSubmitInitialTier('featured');
+      setIsSubmitOpen(true);
+    }
+  }, []);
 
   const heroLaunches = useMemo(() => {
     return launches
@@ -268,8 +316,21 @@ export default function App() {
       <SubmitModal
         isOpen={isSubmitOpen}
         initialTier={submitInitialTier}
-        onClose={() => setIsSubmitOpen(false)}
-        onSubmitLaunch={handleSubmitLaunch}
+        initialSubmittedLaunch={modalSubmittedLaunch}
+        confirmedCheckoutId={confirmedCheckoutId}
+        onClose={() => {
+          setIsSubmitOpen(false);
+          setModalSubmittedLaunch(null);
+          setConfirmedCheckoutId(null);
+        }}
+        onSubmitLaunch={async (input) => {
+          const created = await handleSubmitLaunch(input);
+          if (confirmedCheckoutId) {
+            markCheckoutIdProcessed(confirmedCheckoutId);
+            setConfirmedCheckoutId(null);
+          }
+          return created;
+        }}
         onOpenShareCard={setShareLaunchTarget}
       />
 
