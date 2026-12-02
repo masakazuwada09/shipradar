@@ -1,0 +1,6 @@
+{
+  "name": "Pirate Ship Radar",
+  "description": "Standalone procedural 3D Pirate Ship Radar rendered with Three.js in obsidian and electric lime.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

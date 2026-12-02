@@ -1,0 +1,237 @@
+import { Check, Copy, Database, Trash2, X } from 'lucide-react';
+import { FormEvent, useEffect, useState } from 'react';
+import {
+  clearLocalSupabaseConfig,
+  getSupabaseConfig,
+  saveLocalSupabaseConfig,
+  SUPABASE_SETUP_SQL,
+} from '../lib/supabaseClient';
+
+interface SupabaseModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfigSaved: () => void;
+}
+
+export function SupabaseModal({
+  isOpen,
+  onClose,
+  onConfigSaved,
+}: SupabaseModalProps) {
+  const [url, setUrl] = useState('');
+  const [anonKey, setAnonKey] = useState('');
+  const [source, setSource] = useState<'env' | 'localStorage' | 'none'>('none');
+  const [error, setError] = useState<string | null>(null);
+  const [copiedSql, setCopiedSql] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const cfg = getSupabaseConfig();
+    setSource(cfg.source);
+    if (cfg.source === 'localStorage') {
+      setUrl(cfg.url);
+      setAnonKey(cfg.anonKey);
+    } else {
+      setUrl('');
+      setAnonKey('');
+    }
+    setError(null);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleSave = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      saveLocalSupabaseConfig(url, anonKey);
+      onConfigSaved();
+      onClose();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Invalid Supabase configuration.'
+      );
+    }
+  };
+
+  const handleClear = () => {
+    clearLocalSupabaseConfig();
+    setUrl('');
+    setAnonKey('');
+    onConfigSaved();
+    onClose();
+  };
+
+  const handleCopySql = async () => {
+    try {
+      await navigator.clipboard.writeText(SUPABASE_SETUP_SQL);
+      setCopiedSql(true);
+      setTimeout(() => setCopiedSql(false), 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="supabase-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-zinc-800 bg-[#09090b] p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-4">
+          <div className="flex items-center gap-2.5">
+            <Database
+              className="h-5 w-5 text-[#d1fe17]"
+              aria-hidden="true"
+            />
+            <div>
+              <h2
+                id="supabase-modal-title"
+                className="font-display text-lg font-extrabold uppercase tracking-tight text-white"
+              >
+                CONNECT SUPABASE DB
+              </h2>
+              <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                {source === 'env'
+                  ? 'Active via VITE_SUPABASE_URL environment variables.'
+                  : source === 'localStorage'
+                    ? 'Active via localStorage preview configuration.'
+                    : 'Paste your Supabase URL and public Anon Key to persist live launches.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Supabase settings"
+            className="rounded border border-zinc-800 p-1.5 text-zinc-400 hover:border-zinc-600 hover:text-white transition-colors cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} className="mt-5 space-y-4">
+          <div>
+            <label
+              htmlFor="supabase-url"
+              className="block font-mono text-[11px] font-bold uppercase text-zinc-300"
+            >
+              Supabase Project URL
+            </label>
+            <input
+              id="supabase-url"
+              type="url"
+              required
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://your-project-ref.supabase.co"
+              className="mt-1.5 w-full rounded border border-zinc-800 bg-[#0d1015] px-3.5 py-2 font-mono text-xs text-white placeholder:text-zinc-600 focus:border-[#d1fe17] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="supabase-anon-key"
+              className="block font-mono text-[11px] font-bold uppercase text-zinc-300"
+            >
+              Supabase Anon Key (Public Browser Key)
+            </label>
+            <input
+              id="supabase-anon-key"
+              type="password"
+              required
+              value={anonKey}
+              onChange={(e) => setAnonKey(e.target.value)}
+              placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+              className="mt-1.5 w-full rounded border border-zinc-800 bg-[#0d1015] px-3.5 py-2 font-mono text-xs text-white placeholder:text-zinc-600 focus:border-[#d1fe17] focus:outline-none"
+            />
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200"
+            >
+              {error}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            {source === 'localStorage' ? (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="inline-flex items-center gap-1.5 rounded border border-zinc-800 bg-[#0d1015] px-3 py-2 font-mono text-xs font-semibold uppercase text-zinc-300 hover:border-red-500/40 hover:text-red-300 transition-colors cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>DISCONNECT KEY</span>
+              </button>
+            ) : (
+              <span className="font-mono text-[11px] text-zinc-500">
+                Stored locally in browser for preview testing.
+              </span>
+            )}
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded border border-zinc-800 bg-[#0d1015] px-4 py-2 font-mono text-xs font-semibold uppercase text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              >
+                CANCEL
+              </button>
+              <button
+                type="submit"
+                className="rounded border border-[#d1fe17]/60 bg-[#d1fe17] px-4 py-2 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-[#dcff4d] transition-colors cursor-pointer"
+              >
+                SAVE &amp; CONNECT
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div className="mt-6 border-t border-zinc-800 pt-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-bold uppercase text-zinc-200">
+              REQUIRED POSTGRES SCHEMA &amp; RPC
+            </span>
+            <button
+              type="button"
+              onClick={handleCopySql}
+              className="inline-flex items-center gap-1.5 rounded border border-zinc-700 bg-[#0d1015] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-zinc-300 hover:border-[#d1fe17]/50 hover:text-white transition-colors cursor-pointer"
+            >
+              {copiedSql ? (
+                <>
+                  <Check className="h-3 w-3 text-[#d1fe17]" />
+                  <span>COPIED</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" />
+                  <span>COPY SQL</span>
+                </>
+              )}
+            </button>
+          </div>
+          <pre className="mt-2.5 max-h-48 overflow-auto rounded border border-zinc-800 bg-[#07080a] p-3 font-mono text-[11px] leading-relaxed text-zinc-300">
+            {SUPABASE_SETUP_SQL}
+          </pre>
+        </div>
+      </div>
+    </div>
+  );
+}

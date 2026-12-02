@@ -1,0 +1,6 @@
+{
+  "name": "ShipRadar",
+  "description": "Curated December 2026 Indie & AI Product Launch Directory where solo builders submit products, earn upvotes, and book Featured launch spots.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
