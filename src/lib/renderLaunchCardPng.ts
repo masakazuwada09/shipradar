@@ -1,9 +1,150 @@
 import { getSafeExternalHref } from './urlUtils';
 import { ProductLaunch } from '../types/launch';
 
-interface CardAssets {
+export type ShareCardThemeId = 'obsidian' | 'alabaster' | 'amber' | 'slate';
+export type ShareCardDesignId = 'preview' | 'spotlight' | 'radar';
+
+export interface ShareCardStyleOptions {
+  theme: ShareCardThemeId;
+  design: ShareCardDesignId;
+  showPreview: boolean;
+}
+
+export interface ShareCardAssets {
   previewImage?: HTMLImageElement | null;
   faviconImage?: HTMLImageElement | null;
+}
+
+export const SHARE_CARD_THEMES: {
+  id: ShareCardThemeId;
+  label: string;
+  swatchClass: string;
+}[] = [
+  { id: 'obsidian', label: 'Obsidian Volt', swatchClass: 'bg-[#09090b] border-[#d1fe17]' },
+  { id: 'alabaster', label: 'Alabaster Light', swatchClass: 'bg-[#f8fafc] border-[#4d6400]' },
+  { id: 'amber', label: 'Solar Amber', swatchClass: 'bg-[#100b05] border-amber-400' },
+  { id: 'slate', label: 'Steel Radar', swatchClass: 'bg-[#09111e] border-sky-400' },
+];
+
+export const SHARE_CARD_DESIGNS: {
+  id: ShareCardDesignId;
+  label: string;
+}[] = [
+  { id: 'preview', label: 'Clean Preview' },
+  { id: 'spotlight', label: 'Spotlight Halo' },
+  { id: 'radar', label: 'Radar Grid' },
+];
+
+interface ThemePalette {
+  bg: string;
+  glow: string;
+  glowSecondary: string;
+  accent: string;
+  eyebrow: string;
+  title: string;
+  body: string;
+  muted: string;
+  divider: string;
+  badgeBg: string;
+  badgeBorder: string;
+  badgeText: string;
+  dot: string;
+  grid: string;
+}
+
+function getThemePalette(
+  themeId: ShareCardThemeId,
+  tier: ProductLaunch['tier']
+): ThemePalette {
+  switch (themeId) {
+    case 'alabaster':
+      return {
+        bg: '#f8fafc',
+        glow:
+          tier === 'featured'
+            ? 'rgba(245, 158, 11, 0.22)'
+            : 'rgba(163, 230, 53, 0.28)',
+        glowSecondary: 'rgba(9, 9, 11, 0.04)',
+        accent: tier === 'featured' ? '#d97706' : '#4d6400',
+        eyebrow: tier === 'featured' ? '#b45309' : '#4d6400',
+        title: '#09090b',
+        body: '#27272a',
+        muted: '#52525b',
+        divider: 'rgba(212, 212, 216, 0.9)',
+        badgeBg:
+          tier === 'featured'
+            ? 'rgba(245, 158, 11, 0.16)'
+            : 'rgba(209, 254, 23, 0.45)',
+        badgeBorder:
+          tier === 'featured'
+            ? 'rgba(217, 119, 6, 0.45)'
+            : 'rgba(77, 100, 0, 0.45)',
+        badgeText: tier === 'featured' ? '#92400e' : '#2e3c00',
+        dot: 'rgba(9, 9, 11, 0.07)',
+        grid: 'rgba(9, 9, 11, 0.06)',
+      };
+    case 'amber':
+      return {
+        bg: '#100b05',
+        glow: 'rgba(245, 158, 11, 0.22)',
+        glowSecondary: 'rgba(251, 191, 36, 0.12)',
+        accent: '#f59e0b',
+        eyebrow: '#fbbf24',
+        title: '#fffbeb',
+        body: '#f5e6c8',
+        muted: '#c8b08a',
+        divider: 'rgba(245, 158, 11, 0.24)',
+        badgeBg: 'rgba(245, 158, 11, 0.16)',
+        badgeBorder: 'rgba(251, 191, 36, 0.5)',
+        badgeText: '#fbbf24',
+        dot: 'rgba(251, 191, 36, 0.08)',
+        grid: 'rgba(251, 191, 36, 0.07)',
+      };
+    case 'slate':
+      return {
+        bg: '#09111e',
+        glow: 'rgba(56, 189, 248, 0.18)',
+        glowSecondary: 'rgba(209, 254, 23, 0.10)',
+        accent: '#38bdf8',
+        eyebrow: '#7dd3fc',
+        title: '#f8fafc',
+        body: '#cbd5e1',
+        muted: '#94a3b8',
+        divider: 'rgba(71, 85, 105, 0.55)',
+        badgeBg: 'rgba(56, 189, 248, 0.14)',
+        badgeBorder: 'rgba(56, 189, 248, 0.48)',
+        badgeText: '#7dd3fc',
+        dot: 'rgba(148, 163, 184, 0.09)',
+        grid: 'rgba(56, 189, 248, 0.08)',
+      };
+    case 'obsidian':
+    default:
+      return {
+        bg: '#09090b',
+        glow:
+          tier === 'featured'
+            ? 'rgba(245, 158, 11, 0.16)'
+            : 'rgba(209, 254, 23, 0.14)',
+        glowSecondary: 'rgba(209, 254, 23, 0.08)',
+        accent: tier === 'featured' ? '#f59e0b' : '#d1fe17',
+        eyebrow: tier === 'featured' ? '#fbbf24' : '#d1fe17',
+        title: '#ffffff',
+        body: '#e4e4e7',
+        muted: '#a1a1aa',
+        divider: 'rgba(63, 63, 70, 0.75)',
+        badgeBg:
+          tier === 'featured'
+            ? 'rgba(245, 158, 11, 0.14)'
+            : 'rgba(209, 254, 23, 0.14)',
+        badgeBorder:
+          tier === 'featured'
+            ? 'rgba(245, 158, 11, 0.48)'
+            : 'rgba(209, 254, 23, 0.5)',
+        badgeText: tier === 'featured' ? '#fbbf24' : '#d1fe17',
+        dot: 'rgba(255, 255, 255, 0.06)',
+        grid: 'rgba(209, 254, 23, 0.06)',
+      };
+  }
 }
 
 function drawRoundedRect(
@@ -120,15 +261,13 @@ function loadCorsImage(
 function drawPreviewBackdrop(
   ctx: CanvasRenderingContext2D,
   previewImg: HTMLImageElement,
-  cardX: number,
-  cardY: number,
-  cardW: number,
-  cardH: number
+  width: number,
+  height: number
 ) {
-  const previewW = Math.round(cardW * 0.56);
-  const previewH = cardH;
-  const previewX = cardX + cardW - previewW;
-  const previewY = cardY;
+  const previewW = Math.round(width * 0.56);
+  const previewH = height;
+  const previewX = width - previewW;
+  const previewY = 0;
 
   const offscreen = document.createElement('canvas');
   offscreen.width = previewW;
@@ -136,7 +275,6 @@ function drawPreviewBackdrop(
   const octx = offscreen.getContext('2d');
   if (!octx) return;
 
-  // Scale screenshot to cover the right region, aligned to top
   const scale = Math.max(
     previewW / previewImg.naturalWidth,
     previewH / previewImg.naturalHeight
@@ -148,7 +286,7 @@ function drawPreviewBackdrop(
 
   octx.drawImage(previewImg, drawX, drawY, drawW, drawH);
 
-  // Soft left fade mask matching the leaderboard cards (transparent -> opaque right 62%)
+  // Soft left fade mask matching the leaderboard cards
   octx.globalCompositeOperation = 'destination-in';
   const maskGrad = octx.createLinearGradient(0, 0, previewW, 0);
   maskGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
@@ -158,8 +296,6 @@ function drawPreviewBackdrop(
   octx.fillRect(0, 0, previewW, previewH);
 
   ctx.save();
-  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 16);
-  ctx.clip();
   ctx.globalAlpha = 0.25;
   ctx.drawImage(offscreen, previewX, previewY);
   ctx.restore();
@@ -168,7 +304,12 @@ function drawPreviewBackdrop(
 export function drawLaunchCardToCanvas(
   canvas: HTMLCanvasElement,
   launch: ProductLaunch,
-  assets: CardAssets = {}
+  assets: ShareCardAssets = {},
+  style: ShareCardStyleOptions = {
+    theme: 'obsidian',
+    design: 'preview',
+    showPreview: true,
+  }
 ): void {
   const width = 1200;
   const height = 630;
@@ -178,93 +319,119 @@ export function drawLaunchCardToCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Deep obsidian canvas
-  ctx.fillStyle = '#07080a';
+  const isPaid = launch.tier === 'featured' || launch.tier === 'hero';
+  const activeStyle: ShareCardStyleOptions = isPaid
+    ? style
+    : { theme: 'obsidian', design: 'preview', showPreview: true };
+
+  const palette = getThemePalette(activeStyle.theme, launch.tier);
+
+  // Full-bleed single card background (no outer frame or double border)
+  ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle dot grid texture
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-  for (let gx = 24; gx < width; gx += 28) {
-    for (let gy = 24; gy < height; gy += 28) {
-      ctx.fillRect(gx, gy, 1.5, 1.5);
+  // Design pattern layer
+  if (activeStyle.design === 'radar') {
+    ctx.strokeStyle = palette.grid;
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx <= width; gx += 48) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, height);
+      ctx.stroke();
+    }
+    for (let gy = 0; gy <= height; gy += 48) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(width, gy);
+      ctx.stroke();
+    }
+
+    // Radar sweep rings on upper-right
+    ctx.strokeStyle = palette.badgeBorder;
+    ctx.globalAlpha = 0.25;
+    for (const radius of [160, 280, 400]) {
+      ctx.beginPath();
+      ctx.arc(width - 140, 140, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.fillStyle = palette.dot;
+    for (let gx = 28; gx < width; gx += 28) {
+      for (let gy = 28; gy < height; gy += 28) {
+        ctx.fillRect(gx, gy, 1.5, 1.5);
+      }
     }
   }
 
-  const isHero = launch.tier === 'hero';
-  const isFeatured = launch.tier === 'featured';
-
-  // Top radial glow (#d1fe17 or amber)
-  const glowColor = isFeatured
-    ? 'rgba(245, 158, 11, 0.14)'
-    : 'rgba(209, 254, 23, 0.12)';
-  const radial = ctx.createRadialGradient(280, 60, 20, 280, 60, 680);
-  radial.addColorStop(0, glowColor);
-  radial.addColorStop(1, 'rgba(7, 8, 10, 0)');
+  // Spotlight halo or subtle top glow
+  const glowRadius = activeStyle.design === 'spotlight' ? 860 : 620;
+  const radial = ctx.createRadialGradient(220, 70, 20, 220, 70, glowRadius);
+  radial.addColorStop(0, palette.glow);
+  radial.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = radial;
   ctx.fillRect(0, 0, width, height);
 
-  // Matte dark card surface
-  const pad = 52;
-  const cardW = width - pad * 2;
-  const cardH = height - pad * 2;
-
-  drawRoundedRect(ctx, pad, pad, cardW, cardH, 16);
-  ctx.fillStyle = 'rgba(9, 9, 11, 0.94)';
-  ctx.fill();
-
-  // Website preview screenshot backdrop on full right side at 25% opacity
-  if (assets.previewImage) {
-    drawPreviewBackdrop(ctx, assets.previewImage, pad, pad, cardW, cardH);
+  if (activeStyle.design === 'spotlight') {
+    const secondary = ctx.createRadialGradient(
+      width - 120,
+      height - 60,
+      20,
+      width - 120,
+      height - 60,
+      540
+    );
+    secondary.addColorStop(0, palette.glowSecondary);
+    secondary.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = secondary;
+    ctx.fillRect(0, 0, width, height);
   }
 
-  // Card border stroke (drawn above clipped preview)
-  drawRoundedRect(ctx, pad, pad, cardW, cardH, 16);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = isHero
-    ? 'rgba(209, 254, 23, 0.55)'
-    : isFeatured
-      ? 'rgba(245, 158, 11, 0.5)'
-      : 'rgba(39, 39, 42, 0.95)';
-  ctx.stroke();
+  // Right-side 25% opacity website preview backdrop
+  if (activeStyle.showPreview && assets.previewImage) {
+    drawPreviewBackdrop(ctx, assets.previewImage, width, height);
+  }
 
-  // Top accent bar inside card
-  ctx.fillStyle = isFeatured ? '#f59e0b' : '#d1fe17';
-  ctx.fillRect(pad + 2, pad, cardW - 4, 4);
+  // Top edge accent bar
+  ctx.fillStyle = palette.accent;
+  ctx.fillRect(0, 0, width, 6);
+
+  const marginX = 64;
 
   // Header row: JUST SHIPPED — DEC 2026 SPRINT + Tier badge
   ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.fillStyle = '#d1fe17';
-  ctx.fillText('JUST SHIPPED — DEC 2026 SPRINT', pad + 44, pad + 62);
+  ctx.fillStyle = palette.eyebrow;
+  ctx.fillText('JUST SHIPPED — DEC 2026 SPRINT', marginX, 74);
 
+  const isHero = launch.tier === 'hero';
+  const isFeatured = launch.tier === 'featured';
   const tierText = isHero
-    ? 'HERO BOOSTER'
+    ? '⚡ HERO BOOSTER'
     : isFeatured
-      ? 'FEATURED'
+      ? '★ FEATURED SHIP'
       : 'SHIPPED';
+
   ctx.font = '700 18px "JetBrains Mono", monospace';
   const tierWidth = ctx.measureText(tierText).width;
   const badgeW = tierWidth + 32;
-  const badgeX = pad + cardW - 44 - badgeW;
-  const badgeY = pad + 34;
+  const badgeX = width - marginX - badgeW;
+  const badgeY = 44;
 
-  drawRoundedRect(ctx, badgeX, badgeY, badgeW, 38, 6);
-  ctx.fillStyle = isFeatured
-    ? 'rgba(245, 158, 11, 0.14)'
-    : 'rgba(209, 254, 23, 0.14)';
+  drawRoundedRect(ctx, badgeX, badgeY, badgeW, 40, 6);
+  ctx.fillStyle = palette.badgeBg;
   ctx.fill();
-  ctx.strokeStyle = isFeatured
-    ? 'rgba(245, 158, 11, 0.45)'
-    : 'rgba(209, 254, 23, 0.5)';
+  ctx.strokeStyle = palette.badgeBorder;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  ctx.fillStyle = isFeatured ? '#fbbf24' : '#d1fe17';
-  ctx.fillText(tierText, badgeX + 16, badgeY + 25);
+  ctx.fillStyle = palette.badgeText;
+  ctx.fillText(tierText, badgeX + 16, badgeY + 26);
 
-  // App icon tile (larger borderless website favicon when loaded, 2-letter abbreviation fallback)
-  const iconX = pad + 44;
-  const iconY = pad + 110;
-  const iconSize = 96;
+  // Larger borderless website favicon (or monogram fallback)
+  const iconX = marginX;
+  const iconY = 132;
+  const iconSize = 104;
 
   if (assets.faviconImage) {
     const scale = Math.min(
@@ -283,92 +450,85 @@ export function drawLaunchCardToCanvas(
     ctx.restore();
   } else {
     drawRoundedRect(ctx, iconX, iconY, iconSize, iconSize, 14);
-    ctx.fillStyle = isFeatured
-      ? 'rgba(245, 158, 11, 0.12)'
-      : 'rgba(209, 254, 23, 0.12)';
+    ctx.fillStyle = palette.badgeBg;
     ctx.fill();
-    ctx.strokeStyle = isFeatured
-      ? 'rgba(245, 158, 11, 0.4)'
-      : 'rgba(209, 254, 23, 0.45)';
+    ctx.strokeStyle = palette.badgeBorder;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
     const initials = getInitials(launch.name);
-    ctx.font = '800 32px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillStyle = isFeatured ? '#fbbf24' : '#d1fe17';
+    ctx.font = '800 34px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillStyle = palette.badgeText;
     const initW = ctx.measureText(initials).width;
-    ctx.fillText(initials, iconX + (iconSize - initW) / 2, iconY + 60);
+    ctx.fillText(initials, iconX + (iconSize - initW) / 2, iconY + 64);
   }
 
   // App Name & Meta
-  const textX = iconX + iconSize + 28;
-  ctx.font = '800 44px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(launch.name, textX, iconY + 46, cardW - 232);
+  const textX = iconX + iconSize + 30;
+  ctx.font = '800 48px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillStyle = palette.title;
+  ctx.fillText(launch.name, textX, iconY + 48, width - textX - marginX);
 
-  ctx.font = '500 20px "JetBrains Mono", monospace';
-  ctx.fillStyle = '#a1a1aa';
+  ctx.font = '500 21px "JetBrains Mono", monospace';
+  ctx.fillStyle = palette.muted;
   ctx.fillText(
     `${launch.category.toUpperCase()}  //  ${launch.maker_handle}`,
     textX,
-    iconY + 84
+    iconY + 88
   );
 
   // Tagline
-  ctx.font = '400 27px "DM Sans", system-ui, sans-serif';
-  ctx.fillStyle = '#e4e4e7';
-  const lines = wrapLines(ctx, launch.tagline, cardW - 88, 3);
+  ctx.font = '400 30px "DM Sans", system-ui, sans-serif';
+  ctx.fillStyle = palette.body;
+  const lines = wrapLines(ctx, launch.tagline, width - marginX * 2, 3);
   lines.forEach((line, idx) => {
-    ctx.fillText(line, pad + 44, pad + 272 + idx * 42);
+    ctx.fillText(line, marginX, 314 + idx * 46);
   });
 
   // Footer divider
-  const footerY = pad + cardH - 84;
+  const footerY = height - 104;
   ctx.beginPath();
-  ctx.moveTo(pad + 44, footerY);
-  ctx.lineTo(pad + cardW - 44, footerY);
-  ctx.strokeStyle = 'rgba(39, 39, 42, 0.9)';
+  ctx.moveTo(marginX, footerY);
+  ctx.lineTo(width - marginX, footerY);
+  ctx.strokeStyle = palette.divider;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   // Brand + Domain URL
   const displayDomain = launch.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  ctx.font = '600 19px "JetBrains Mono", monospace';
-  ctx.fillStyle = '#a1a1aa';
+  ctx.font = '600 20px "JetBrains Mono", monospace';
+  ctx.fillStyle = palette.muted;
   ctx.fillText(
     `SHIPRADAR.APP  ·  ${displayDomain}`,
-    pad + 44,
-    footerY + 48,
-    cardW - 320
+    marginX,
+    footerY + 56,
+    width - marginX * 2 - 190
   );
 
-  // Upvote button stamp
+  // Upvote stamp
   const voteLabel = `▲ ${launch.upvotes}`;
   ctx.font = '700 22px "JetBrains Mono", monospace';
-  const voteW = ctx.measureText(voteLabel).width + 44;
-  const voteX = pad + cardW - 44 - voteW;
-  const voteY = footerY + 18;
+  const voteW = ctx.measureText(voteLabel).width + 46;
+  const voteX = width - marginX - voteW;
+  const voteY = footerY + 26;
 
-  drawRoundedRect(ctx, voteX, voteY, voteW, 44, 8);
-  ctx.fillStyle = 'rgba(209, 254, 23, 0.14)';
+  drawRoundedRect(ctx, voteX, voteY, voteW, 46, 8);
+  ctx.fillStyle = palette.badgeBg;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(209, 254, 23, 0.55)';
+  ctx.strokeStyle = palette.badgeBorder;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  ctx.fillStyle = '#d1fe17';
-  ctx.fillText(voteLabel, voteX + 22, voteY + 30);
+  ctx.fillStyle = palette.badgeText;
+  ctx.fillText(voteLabel, voteX + 23, voteY + 31);
 }
 
-export function renderLaunchCardWithAssets(
-  canvas: HTMLCanvasElement,
-  launch: ProductLaunch
+export function loadLaunchCardAssets(
+  launch: ProductLaunch,
+  onAssetReady: (assets: ShareCardAssets) => void
 ): () => void {
   let cancelled = false;
-  const assets: CardAssets = {};
-
-  // Draw immediately with monogram so modal opens instantaneously
-  drawLaunchCardToCanvas(canvas, launch, assets);
+  const assets: ShareCardAssets = {};
 
   const safeUrl = getSafeExternalHref(launch.url);
   const domain = extractDomain(launch.url);
@@ -378,7 +538,7 @@ export function renderLaunchCardWithAssets(
     void loadCorsImage(previewSrc, true).then((img) => {
       if (cancelled || !img) return;
       assets.previewImage = img;
-      drawLaunchCardToCanvas(canvas, launch, assets);
+      onAssetReady({ ...assets });
     });
   }
 
@@ -388,15 +548,14 @@ export function renderLaunchCardWithAssets(
       if (cancelled) return;
       if (img) {
         assets.faviconImage = img;
-        drawLaunchCardToCanvas(canvas, launch, assets);
+        onAssetReady({ ...assets });
         return;
       }
-      // Fallback to CORS-enabled icon.horse if same-origin proxy unavailable
       const fallbackSrc = `https://icon.horse/icon/${encodeURIComponent(domain)}`;
       const fallbackImg = await loadCorsImage(fallbackSrc, true);
       if (cancelled || !fallbackImg) return;
       assets.faviconImage = fallbackImg;
-      drawLaunchCardToCanvas(canvas, launch, assets);
+      onAssetReady({ ...assets });
     });
   }
 
