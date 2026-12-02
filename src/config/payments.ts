@@ -1,16 +1,10 @@
-export const FEATURED_CHECKOUT_URL =
-  'https://checkout.dodopayments.com/buy/shipradar-featured-pass-9';
+export const POLAR_FEATURED_CHECKOUT_URL = (
+  import.meta.env.VITE_POLAR_FEATURED_CHECKOUT_URL as string | undefined
+)?.trim();
 
-export const HERO_CHECKOUT_URL =
-  'https://checkout.dodopayments.com/buy/shipradar-hero-bundle-19';
-
-export const DODO_LICENSE_VALIDATE_URL =
-  'https://live.dodopayments.com/licenses/validate';
-
-export const DEV_TEST_KEYS = {
-  featured: 'SHIP-FEAT-2026',
-  hero: 'SHIP-HERO-2026',
-} as const;
+export const POLAR_HERO_CHECKOUT_URL = (
+  import.meta.env.VITE_POLAR_HERO_CHECKOUT_URL as string | undefined
+)?.trim();
 
 export interface PricingTierInfo {
   id: 'free' | 'featured' | 'hero';
@@ -44,10 +38,10 @@ export const LAUNCH_TIERS: PricingTierInfo[] = [
     cadence: 'One-time',
     audience: 'For launches seeking sustained visibility',
     description:
-      'Pinned inside the Featured Spotlight grid at the top of ShipRadar throughout the December 2026 batch.',
+      'Pinned inside the Featured Ships spotlight grid at the top of ShipRadar throughout the December 2026 batch.',
     deliverables: [
-      'Pinned in the top Featured Spotlight grid',
-      'Gold/volt "Featured" badge & direct rel="noopener" link',
+      'Pinned in the top Featured Ships spotlight grid',
+      'Amber Featured badge & direct rel="noopener" link',
       'Copyable Markdown "Featured on ShipRadar" badge',
     ],
   },
@@ -58,10 +52,10 @@ export const LAUNCH_TIERS: PricingTierInfo[] = [
     cadence: 'One-time',
     audience: 'For flagship releases & peak launch traffic',
     description:
-      'Top priority placement across the Hero Spotlight and Featured Spotlight grid with highest sort weight.',
+      'Top priority placement across the Hero Spotlight and Featured Ships grid with highest sort weight.',
     deliverables: [
       'Priority #1 Hero Spotlight placement above the fold',
-      'Included placement in Featured Spotlight grid',
+      'Included placement in Featured Ships spotlight grid',
       'Volt #d1fe17 Hero border & downloadable Share Card highlight',
     ],
   },

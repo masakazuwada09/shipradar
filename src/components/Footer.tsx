@@ -1,18 +1,13 @@
-import { Database } from 'lucide-react';
 import { LaunchTier } from '../types/launch';
 
 interface FooterProps {
-  isSupabaseConfigured: boolean;
   onOpenSubmit: (tier?: LaunchTier) => void;
   onOpenPrivacy: () => void;
-  onOpenSupabaseModal: () => void;
 }
 
 export function Footer({
-  isSupabaseConfigured,
   onOpenSubmit,
   onOpenPrivacy,
-  onOpenSupabaseModal,
 }: FooterProps) {
   return (
     <footer className="relative overflow-hidden border-t border-zinc-200 bg-white/80 dark:border-zinc-800/80 dark:bg-[#07080a]">
@@ -38,7 +33,7 @@ export function Footer({
             </div>
             <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
               ShipRadar is an independent community launch directory for
-              December 2026 builders. Powered by Supabase and Dodo Payments.
+              December 2026 builders. Powered by Supabase and Polar.sh.
             </p>
           </div>
 
@@ -54,6 +49,12 @@ export function Footer({
               className="hover:text-zinc-950 dark:hover:text-[#d1fe17] transition-colors"
             >
               Leaderboard
+            </a>
+            <a
+              href="#revenue-leaderboard"
+              className="hover:text-zinc-950 dark:hover:text-[#d1fe17] transition-colors"
+            >
+              Revenue
             </a>
             <button
               type="button"
@@ -83,17 +84,6 @@ export function Footer({
               PRIVACY NOTICE
             </button>
           </p>
-
-          {!isSupabaseConfigured && (
-            <button
-              type="button"
-              onClick={onOpenSupabaseModal}
-              className="inline-flex items-center gap-2 self-start rounded border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 font-mono text-[11px] font-semibold text-amber-800 hover:bg-amber-500/25 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20 transition-colors cursor-pointer sm:self-auto"
-            >
-              <Database className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>SETUP DB</span>
-            </button>
-          )}
         </div>
       </div>
     </footer>

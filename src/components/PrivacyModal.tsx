@@ -82,8 +82,7 @@ export function PrivacyModal({ isOpen, onClose }: PrivacyModalProps) {
             <code className="font-mono text-xs text-[#4d6400] dark:text-[#d1fe17]">
               public.launches
             </code>
-            ). Upvoted launch IDs and optional preview credentials are stored in
-            your browser&rsquo;s{' '}
+            ). Upvoted launch IDs are stored in your browser&rsquo;s{' '}
             <code className="font-mono text-xs text-[#4d6400] dark:text-[#d1fe17]">
               localStorage
             </code>{' '}
@@ -92,11 +91,10 @@ export function PrivacyModal({ isOpen, onClose }: PrivacyModalProps) {
 
           <p>
             <strong className="font-semibold text-zinc-950 dark:text-white">
-              Dodo Payments Checkout:
+              Polar.sh Checkout:
             </strong>{' '}
-            Featured Spot ($9) and Hero Booster ($19) purchases are processed
-            externally by Dodo Payments and validated via Dodo Payments&rsquo;
-            license validation API.
+            Featured Spot ($9) and Hero Booster ($19) checkout flows are
+            handled externally via Polar.sh.
           </p>
         </div>
 

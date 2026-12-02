@@ -1,6 +1,6 @@
 import { Check, Copy, Download, ExternalLink, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { drawLaunchCardToCanvas } from '../lib/renderLaunchCardPng';
+import { renderLaunchCardWithAssets } from '../lib/renderLaunchCardPng';
 import { buildShipRadarMarkdownBadge } from '../lib/urlUtils';
 import { ProductLaunch } from '../types/launch';
 
@@ -15,7 +15,7 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
 
   useEffect(() => {
     if (!launch || !canvasRef.current) return;
-    drawLaunchCardToCanvas(canvasRef.current, launch);
+    return renderLaunchCardWithAssets(canvasRef.current, launch);
   }, [launch]);
 
   useEffect(() => {

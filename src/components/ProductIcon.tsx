@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react';
+import { getSafeExternalHref } from '../lib/urlUtils';
 import { LaunchTier } from '../types/launch';
 
 interface ProductIconProps {
   name: string;
+  url?: string;
   tier?: LaunchTier;
   category?: string;
   size?: 'sm' | 'md' | 'lg';
@@ -46,24 +49,58 @@ function getInitials(name: string): string {
   return clean.slice(0, 1).toUpperCase() || 'SR';
 }
 
+function getFaviconUrl(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  const safe = getSafeExternalHref(rawUrl);
+  if (safe === '#') return null;
+  try {
+    const parsed = new URL(safe);
+    if (!parsed.hostname || !parsed.hostname.includes('.')) return null;
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(parsed.hostname)}&sz=128`;
+  } catch {
+    return null;
+  }
+}
+
 export function ProductIcon({
   name,
+  url,
   tier,
   category,
   size = 'md',
 }: ProductIconProps) {
+  const faviconUrl = getFaviconUrl(url);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [faviconUrl]);
+
   const initials = getInitials(name);
-  const sizeClasses =
+  const iconSizeClasses =
     size === 'lg'
-      ? 'h-12 w-12 rounded-lg text-base'
+      ? 'h-16 w-16 rounded-xl text-lg'
       : size === 'sm'
-        ? 'h-9 w-9 rounded text-xs'
-        : 'h-11 w-11 rounded-lg text-sm';
+        ? 'h-10 w-10 rounded-lg text-xs'
+        : 'h-14 w-14 rounded-xl text-base';
+
+  if (faviconUrl && !imgFailed) {
+    return (
+      <img
+        src={faviconUrl}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        onError={() => setImgFailed(true)}
+        className={`shrink-0 object-contain select-none ${iconSizeClasses}`}
+      />
+    );
+  }
 
   return (
     <div
       aria-hidden="true"
-      className={`shrink-0 flex items-center justify-center font-mono font-bold tracking-tight border select-none ${sizeClasses} ${getToneClasses(tier, category)}`}
+      className={`shrink-0 flex items-center justify-center font-mono font-bold tracking-tight border select-none ${iconSizeClasses} ${getToneClasses(tier, category)}`}
     >
       {initials}
     </div>

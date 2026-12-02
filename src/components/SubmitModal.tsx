@@ -2,18 +2,16 @@ import {
   Check,
   Copy,
   ExternalLink,
-  KeyRound,
   Loader2,
   Share2,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import {
-  DEV_TEST_KEYS,
-  FEATURED_CHECKOUT_URL,
-  HERO_CHECKOUT_URL,
+  POLAR_FEATURED_CHECKOUT_URL,
+  POLAR_HERO_CHECKOUT_URL,
 } from '../config/payments';
-import { validateDodoLicenseKey } from '../lib/dodoLicense';
 import {
   buildShipRadarMarkdownBadge,
   normalizeAndValidateHttpUrl,
@@ -28,11 +26,9 @@ import {
 interface SubmitModalProps {
   isOpen: boolean;
   initialTier: LaunchTier;
-  isSupabaseConfigured: boolean;
   onClose: () => void;
   onSubmitLaunch: (input: NewLaunchInput) => Promise<ProductLaunch>;
   onOpenShareCard: (launch: ProductLaunch) => void;
-  onOpenSupabaseModal: () => void;
 }
 
 const SUBMIT_CATEGORIES: LaunchCategory[] = [
@@ -46,11 +42,9 @@ const SUBMIT_CATEGORIES: LaunchCategory[] = [
 export function SubmitModal({
   isOpen,
   initialTier,
-  isSupabaseConfigured,
   onClose,
   onSubmitLaunch,
   onOpenShareCard,
-  onOpenSupabaseModal,
 }: SubmitModalProps) {
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
@@ -58,7 +52,6 @@ export function SubmitModal({
   const [category, setCategory] = useState<LaunchCategory>('AI Tools');
   const [makerHandle, setMakerHandle] = useState('');
   const [tier, setTier] = useState<LaunchTier>(initialTier);
-  const [licenseKey, setLicenseKey] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedLaunch, setSubmittedLaunch] = useState<ProductLaunch | null>(
@@ -91,7 +84,6 @@ export function SubmitModal({
     setUrl('');
     setCategory('AI Tools');
     setMakerHandle('');
-    setLicenseKey('');
     setError(null);
     setSubmittedLaunch(null);
     setCopiedBadge(false);
@@ -101,13 +93,6 @@ export function SubmitModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-
-    if (!isSupabaseConfigured) {
-      setError(
-        'Connect your Supabase project first so your ship can be inserted into public.launches.'
-      );
-      return;
-    }
 
     if (!name.trim()) {
       setError('Please enter your app name.');
@@ -132,20 +117,6 @@ export function SubmitModal({
     setIsSubmitting(true);
 
     try {
-      let validatedLicenseKey: string | null = null;
-
-      if (tier === 'featured' || tier === 'hero') {
-        const validation = await validateDodoLicenseKey(licenseKey, tier);
-        if (!validation.valid) {
-          setError(
-            validation.message || 'Invalid license key for selected tier.'
-          );
-          setIsSubmitting(false);
-          return;
-        }
-        validatedLicenseKey = validation.normalizedKey;
-      }
-
       const created = await onSubmitLaunch({
         name: name.trim(),
         tagline: tagline.trim(),
@@ -153,7 +124,7 @@ export function SubmitModal({
         category,
         maker_handle: makerHandle.trim(),
         tier,
-        license_key: validatedLicenseKey,
+        license_key: null,
       });
 
       setSubmittedLaunch(created);
@@ -161,7 +132,7 @@ export function SubmitModal({
       setError(
         err instanceof Error
           ? err.message
-          : 'Failed to submit launch. Check your Supabase connection.'
+          : 'Failed to submit launch. Check your connection and try again.'
       );
     } finally {
       setIsSubmitting(false);
@@ -183,8 +154,10 @@ export function SubmitModal({
     }
   };
 
-  const checkoutUrl =
-    tier === 'hero' ? HERO_CHECKOUT_URL : FEATURED_CHECKOUT_URL;
+  const polarCheckoutUrl =
+    tier === 'hero'
+      ? POLAR_HERO_CHECKOUT_URL || 'https://polar.sh'
+      : POLAR_FEATURED_CHECKOUT_URL || 'https://polar.sh';
 
   return (
     <div
@@ -209,8 +182,8 @@ export function SubmitModal({
             </h2>
             <p className="mt-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
               {submittedLaunch
-                ? 'Inserted into public.launches and live now.'
-                : 'Submit free in 15 seconds or verify a Dodo Payments license key.'}
+                ? 'Live on ShipRadar now. Download your share card or copy your badge.'
+                : 'Submit free in 15 seconds or choose a Featured / Hero Spotlight tier.'}
             </p>
           </div>
           <button
@@ -300,25 +273,6 @@ export function SubmitModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {!isSupabaseConfigured && (
-              <div className="flex items-center justify-between gap-3 rounded border border-amber-500/40 bg-amber-500/10 p-3.5">
-                <p className="text-xs text-amber-800 dark:text-amber-200">
-                  Supabase is not connected yet. Connect your URL &amp; Anon Key
-                  to publish.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetAndClose();
-                    onOpenSupabaseModal();
-                  }}
-                  className="rounded bg-amber-400 px-3 py-1.5 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  SETUP DB
-                </button>
-              </div>
-            )}
-
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label
@@ -488,79 +442,40 @@ export function SubmitModal({
               </div>
             </div>
 
-            {/* Dodo Payments Checkout & License Key Validation */}
+            {/* Polar.sh Checkout Callout (No License Key Required) */}
             {tier !== 'free' && (
-              <div className="rounded border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/[0.06] p-4 space-y-3">
-                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="rounded border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/[0.06] p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="font-mono text-xs font-bold uppercase text-zinc-950 dark:text-white">
-                      {tier === 'hero'
-                        ? 'HERO BOOSTER BUNDLE ($19)'
-                        : 'FEATURED SPOT PASS ($9)'}
+                    <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-zinc-950 dark:text-white">
+                      <Sparkles
+                        className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {tier === 'hero'
+                          ? 'HERO BOOSTER PASS ($19)'
+                          : 'FEATURED SPOT PASS ($9)'}
+                      </span>
                     </p>
-                    <p className="mt-0.5 text-[11px] text-zinc-600 dark:text-zinc-400">
-                      Complete checkout via Dodo Payments, then validate your
-                      license key below.
+                    <p className="mt-1 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      Powered via Polar.sh checkout for the $100k Hackathon.
+                      Submit below to publish directly onto the spotlight.
                     </p>
                   </div>
                   <a
-                    href={checkoutUrl}
+                    href={polarCheckoutUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded bg-amber-400 px-3 py-1.5 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0"
                   >
                     <span>
                       {tier === 'hero'
-                        ? 'Buy Hero Bundle ($19)'
-                        : 'Buy Featured Pass ($9)'}
+                        ? 'Polar.sh Checkout ($19)'
+                        : 'Polar.sh Checkout ($9)'}
                     </span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="license-key"
-                    className="flex items-center justify-between font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300"
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      <KeyRound className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                      LICENSE KEY
-                    </span>
-                    <span className="text-zinc-500 dark:text-zinc-400">
-                      Test:{' '}
-                      {tier === 'hero'
-                        ? DEV_TEST_KEYS.hero
-                        : DEV_TEST_KEYS.featured}
-                    </span>
-                  </label>
-                  <div className="mt-1.5 flex gap-2">
-                    <input
-                      id="license-key"
-                      type="text"
-                      value={licenseKey}
-                      onChange={(e) => setLicenseKey(e.target.value)}
-                      placeholder={
-                        tier === 'hero'
-                          ? DEV_TEST_KEYS.hero
-                          : DEV_TEST_KEYS.featured
-                      }
-                      className="flex-1 rounded border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-amber-500 dark:border-zinc-800 dark:bg-[#07080a] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-amber-400 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLicenseKey(
-                          tier === 'hero'
-                            ? DEV_TEST_KEYS.hero
-                            : DEV_TEST_KEYS.featured
-                        )
-                      }
-                      className="rounded border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-[11px] font-semibold text-zinc-700 hover:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-500 transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      USE TEST KEY
-                    </button>
-                  </div>
                 </div>
               </div>
             )}
@@ -593,12 +508,12 @@ export function SubmitModal({
                 )}
                 <span>
                   {isSubmitting
-                    ? 'VALIDATING...'
+                    ? 'PUBLISHING...'
                     : tier === 'free'
                       ? '+ SUBMIT SHIP (FREE)'
                       : tier === 'featured'
-                        ? 'VALIDATE & PUBLISH FEATURED'
-                        : 'VALIDATE & PUBLISH HERO'}
+                        ? '+ PUBLISH FEATURED ($9)'
+                        : '+ PUBLISH HERO ($19)'}
                 </span>
               </button>
             </div>

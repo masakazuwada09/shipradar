@@ -41,3 +41,20 @@ export interface NewLaunchInput {
   tier: LaunchTier;
   license_key: string | null;
 }
+
+export interface RevenueLeaderboardEntry {
+  rank: number;
+  builder: string;
+  avatarUrl: string | null;
+  initial: string;
+  revenueText: string;
+  revenueAmount: number;
+}
+
+export interface RevenueLeaderboardResponse {
+  sourceUrl: string;
+  shownCount: number;
+  totalParticipants: number;
+  entries: RevenueLeaderboardEntry[];
+  fetchedAt: string;
+}

@@ -1,4 +1,10 @@
+import { getSafeExternalHref } from './urlUtils';
 import { ProductLaunch } from '../types/launch';
+
+interface CardAssets {
+  previewImage?: HTMLImageElement | null;
+  faviconImage?: HTMLImageElement | null;
+}
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -61,9 +67,108 @@ function wrapLines(
   return lines;
 }
 
+function extractDomain(rawUrl: string): string | null {
+  const safe = getSafeExternalHref(rawUrl);
+  if (safe === '#') return null;
+  try {
+    const parsed = new URL(safe);
+    if (!parsed.hostname || !parsed.hostname.includes('.')) return null;
+    return parsed.hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+function loadCorsImage(
+  src: string,
+  useAnonymousCors: boolean
+): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    if (useAnonymousCors) {
+      img.crossOrigin = 'anonymous';
+    }
+    const timer = window.setTimeout(() => {
+      cleanup();
+      resolve(null);
+    }, 8000);
+
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+    };
+
+    img.onload = () => {
+      cleanup();
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        resolve(img);
+      } else {
+        resolve(null);
+      }
+    };
+
+    img.onerror = () => {
+      cleanup();
+      resolve(null);
+    };
+
+    img.src = src;
+  });
+}
+
+function drawPreviewBackdrop(
+  ctx: CanvasRenderingContext2D,
+  previewImg: HTMLImageElement,
+  cardX: number,
+  cardY: number,
+  cardW: number,
+  cardH: number
+) {
+  const previewW = Math.round(cardW * 0.56);
+  const previewH = cardH;
+  const previewX = cardX + cardW - previewW;
+  const previewY = cardY;
+
+  const offscreen = document.createElement('canvas');
+  offscreen.width = previewW;
+  offscreen.height = previewH;
+  const octx = offscreen.getContext('2d');
+  if (!octx) return;
+
+  // Scale screenshot to cover the right region, aligned to top
+  const scale = Math.max(
+    previewW / previewImg.naturalWidth,
+    previewH / previewImg.naturalHeight
+  );
+  const drawW = previewImg.naturalWidth * scale;
+  const drawH = previewImg.naturalHeight * scale;
+  const drawX = (previewW - drawW) / 2;
+  const drawY = 0;
+
+  octx.drawImage(previewImg, drawX, drawY, drawW, drawH);
+
+  // Soft left fade mask matching the leaderboard cards (transparent -> opaque right 62%)
+  octx.globalCompositeOperation = 'destination-in';
+  const maskGrad = octx.createLinearGradient(0, 0, previewW, 0);
+  maskGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  maskGrad.addColorStop(0.38, 'rgba(0, 0, 0, 1)');
+  maskGrad.addColorStop(1, 'rgba(0, 0, 0, 1)');
+  octx.fillStyle = maskGrad;
+  octx.fillRect(0, 0, previewW, previewH);
+
+  ctx.save();
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 16);
+  ctx.clip();
+  ctx.globalAlpha = 0.25;
+  ctx.drawImage(offscreen, previewX, previewY);
+  ctx.restore();
+}
+
 export function drawLaunchCardToCanvas(
   canvas: HTMLCanvasElement,
-  launch: ProductLaunch
+  launch: ProductLaunch,
+  assets: CardAssets = {}
 ): void {
   const width = 1200;
   const height = 630;
@@ -107,6 +212,13 @@ export function drawLaunchCardToCanvas(
   ctx.fillStyle = 'rgba(9, 9, 11, 0.94)';
   ctx.fill();
 
+  // Website preview screenshot backdrop on full right side at 25% opacity
+  if (assets.previewImage) {
+    drawPreviewBackdrop(ctx, assets.previewImage, pad, pad, cardW, cardH);
+  }
+
+  // Card border stroke (drawn above clipped preview)
+  drawRoundedRect(ctx, pad, pad, cardW, cardH, 16);
   ctx.lineWidth = 2;
   ctx.strokeStyle = isHero
     ? 'rgba(209, 254, 23, 0.55)'
@@ -149,39 +261,57 @@ export function drawLaunchCardToCanvas(
   ctx.fillStyle = isFeatured ? '#fbbf24' : '#d1fe17';
   ctx.fillText(tierText, badgeX + 16, badgeY + 25);
 
-  // App monogram tile
+  // App icon tile (larger borderless website favicon when loaded, 2-letter abbreviation fallback)
   const iconX = pad + 44;
-  const iconY = pad + 118;
-  const iconSize = 84;
-  drawRoundedRect(ctx, iconX, iconY, iconSize, iconSize, 12);
-  ctx.fillStyle = isFeatured
-    ? 'rgba(245, 158, 11, 0.12)'
-    : 'rgba(209, 254, 23, 0.12)';
-  ctx.fill();
-  ctx.strokeStyle = isFeatured
-    ? 'rgba(245, 158, 11, 0.4)'
-    : 'rgba(209, 254, 23, 0.45)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
+  const iconY = pad + 110;
+  const iconSize = 96;
 
-  const initials = getInitials(launch.name);
-  ctx.font = '800 30px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillStyle = isFeatured ? '#fbbf24' : '#d1fe17';
-  const initW = ctx.measureText(initials).width;
-  ctx.fillText(initials, iconX + (iconSize - initW) / 2, iconY + 53);
+  if (assets.faviconImage) {
+    const scale = Math.min(
+      iconSize / assets.faviconImage.naturalWidth,
+      iconSize / assets.faviconImage.naturalHeight
+    );
+    const fw = assets.faviconImage.naturalWidth * scale;
+    const fh = assets.faviconImage.naturalHeight * scale;
+    const fx = iconX + (iconSize - fw) / 2;
+    const fy = iconY + (iconSize - fh) / 2;
+
+    ctx.save();
+    drawRoundedRect(ctx, iconX, iconY, iconSize, iconSize, 16);
+    ctx.clip();
+    ctx.drawImage(assets.faviconImage, fx, fy, fw, fh);
+    ctx.restore();
+  } else {
+    drawRoundedRect(ctx, iconX, iconY, iconSize, iconSize, 14);
+    ctx.fillStyle = isFeatured
+      ? 'rgba(245, 158, 11, 0.12)'
+      : 'rgba(209, 254, 23, 0.12)';
+    ctx.fill();
+    ctx.strokeStyle = isFeatured
+      ? 'rgba(245, 158, 11, 0.4)'
+      : 'rgba(209, 254, 23, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const initials = getInitials(launch.name);
+    ctx.font = '800 32px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillStyle = isFeatured ? '#fbbf24' : '#d1fe17';
+    const initW = ctx.measureText(initials).width;
+    ctx.fillText(initials, iconX + (iconSize - initW) / 2, iconY + 60);
+  }
 
   // App Name & Meta
   const textX = iconX + iconSize + 28;
   ctx.font = '800 44px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(launch.name, textX, iconY + 42, cardW - 220);
+  ctx.fillText(launch.name, textX, iconY + 46, cardW - 232);
 
   ctx.font = '500 20px "JetBrains Mono", monospace';
   ctx.fillStyle = '#a1a1aa';
   ctx.fillText(
     `${launch.category.toUpperCase()}  //  ${launch.maker_handle}`,
     textX,
-    iconY + 78
+    iconY + 84
   );
 
   // Tagline
@@ -228,4 +358,49 @@ export function drawLaunchCardToCanvas(
 
   ctx.fillStyle = '#d1fe17';
   ctx.fillText(voteLabel, voteX + 22, voteY + 30);
+}
+
+export function renderLaunchCardWithAssets(
+  canvas: HTMLCanvasElement,
+  launch: ProductLaunch
+): () => void {
+  let cancelled = false;
+  const assets: CardAssets = {};
+
+  // Draw immediately with monogram so modal opens instantaneously
+  drawLaunchCardToCanvas(canvas, launch, assets);
+
+  const safeUrl = getSafeExternalHref(launch.url);
+  const domain = extractDomain(launch.url);
+
+  if (safeUrl !== '#') {
+    const previewSrc = `https://image.thum.io/get/width/900/crop/520/noanimate/${safeUrl}`;
+    void loadCorsImage(previewSrc, true).then((img) => {
+      if (cancelled || !img) return;
+      assets.previewImage = img;
+      drawLaunchCardToCanvas(canvas, launch, assets);
+    });
+  }
+
+  if (domain) {
+    const proxySrc = `/api/favicon?domain=${encodeURIComponent(domain)}`;
+    void loadCorsImage(proxySrc, false).then(async (img) => {
+      if (cancelled) return;
+      if (img) {
+        assets.faviconImage = img;
+        drawLaunchCardToCanvas(canvas, launch, assets);
+        return;
+      }
+      // Fallback to CORS-enabled icon.horse if same-origin proxy unavailable
+      const fallbackSrc = `https://icon.horse/icon/${encodeURIComponent(domain)}`;
+      const fallbackImg = await loadCorsImage(fallbackSrc, true);
+      if (cancelled || !fallbackImg) return;
+      assets.faviconImage = fallbackImg;
+      drawLaunchCardToCanvas(canvas, launch, assets);
+    });
+  }
+
+  return () => {
+    cancelled = true;
+  };
 }

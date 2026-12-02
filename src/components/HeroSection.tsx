@@ -2,6 +2,7 @@ import { ArrowUpRight, Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getSafeExternalHref } from '../lib/urlUtils';
 import { LaunchTier, ProductLaunch } from '../types/launch';
+import { LaunchPreviewBackdrop } from './LaunchPreviewBackdrop';
 import { ProductIcon } from './ProductIcon';
 
 const SPRINT_DEADLINE_UTC = Date.UTC(2026, 11, 16, 21, 0, 0); // Dec 16, 2026 21:00 UTC
@@ -157,10 +158,13 @@ export function HeroSection({
 
         {/* Pinned Hero Booster Banner (shown when a live Hero launch exists in Supabase) */}
         {primaryHero && (
-          <div className="pointer-events-auto mt-8 flex flex-col justify-between gap-5 rounded-lg border border-zinc-200 border-t-2 border-t-[#4d6400] bg-white/85 p-5 dark:border-zinc-800/80 dark:border-t-[#d1fe17] dark:bg-zinc-950/90 backdrop-blur-md sm:flex-row sm:items-center">
-            <div className="flex min-w-0 items-start gap-4">
+          <div className="group pointer-events-auto relative mt-8 overflow-hidden flex flex-col justify-between gap-5 rounded-xl border border-[#4d6400]/45 border-t-2 border-t-[#4d6400] bg-white/90 p-5 shadow-[0_14px_38px_-14px_rgba(209,254,23,0.25)] dark:border-zinc-800/80 dark:border-t-[#d1fe17] dark:bg-zinc-950/90 backdrop-blur-md sm:flex-row sm:items-center">
+            <LaunchPreviewBackdrop url={primaryHero.url} />
+
+            <div className="relative z-10 flex min-w-0 items-center gap-4">
               <ProductIcon
                 name={primaryHero.name}
+                url={primaryHero.url}
                 tier={primaryHero.tier}
                 category={primaryHero.category}
                 size="lg"
@@ -187,7 +191,7 @@ export function HeroSection({
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => onUpvote(primaryHero.id)}

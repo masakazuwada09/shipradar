@@ -4,12 +4,9 @@ import express, { type Request, type Response } from 'express';
 import path from 'node:path';
 
 const PORT = Number(process.env.PORT || 3000);
-const DODO_LICENSE_VALIDATE_URL =
-  'https://live.dodopayments.com/licenses/validate';
-const DEV_TEST_KEYS = {
-  featured: 'SHIP-FEAT-2026',
-  hero: 'SHIP-HERO-2026',
-} as const;
+const REVENUE_LEADERBOARD_URL =
+  'https://www.ship-or-die.com/100k-hackathon/leaderboard';
+const LEADERBOARD_CACHE_TTL_MS = 60_000;
 
 const ALLOWED_CATEGORIES = new Set([
   'AI Tools',
@@ -91,80 +88,198 @@ function getServerSupabaseClient(): SupabaseClient | null {
   return cachedClient;
 }
 
-async function validateServerDodoLicense(
-  rawKey: string,
-  tier: 'featured' | 'hero'
-): Promise<{ valid: boolean; normalizedKey: string; message?: string }> {
-  const key = rawKey.trim();
-  if (!key || key.length > 120) {
-    return {
-      valid: false,
-      normalizedKey: '',
-      message: 'Please enter a valid Dodo Payments license key or test key.',
-    };
+interface RevenueLeaderboardRow {
+  rank: number;
+  builder: string;
+  avatarUrl: string | null;
+  initial: string;
+  revenueText: string;
+  revenueAmount: number;
+}
+
+interface RevenueLeaderboardPayload {
+  sourceUrl: string;
+  shownCount: number;
+  totalParticipants: number;
+  entries: RevenueLeaderboardRow[];
+  fetchedAt: string;
+}
+
+let cachedLeaderboard: {
+  data: RevenueLeaderboardPayload;
+  expiresAt: number;
+} | null = null;
+
+function decodeHtmlEntities(raw: string): string {
+  return raw
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_match, dec) => {
+      const code = Number(dec);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#x([0-9a-fA-F]+);/g, (_match, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    });
+}
+
+function validateHttpsImageUrl(rawUrl: string | undefined): string | null {
+  if (!rawUrl) return null;
+  try {
+    const parsed = new URL(decodeHtmlEntities(rawUrl.trim()));
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseRevenueLeaderboardHtml(html: string): RevenueLeaderboardPayload {
+  const clean = html.replace(/<!--[\s\S]*?-->/g, '');
+  const countMatch = clean.match(
+    /([\d,]+)\s+of\s+([\d,]+)\s+participants shown/i
+  );
+  const shownCount = countMatch
+    ? Number.parseInt(countMatch[1].replace(/,/g, ''), 10)
+    : 0;
+  const totalParticipants = countMatch
+    ? Number.parseInt(countMatch[2].replace(/,/g, ''), 10)
+    : 0;
+
+  const listMatch =
+    clean.match(/<ol[^>]*class="[^"]*rows[^"]*"[^>]*>([\s\S]*?)<\/ol>/i) ||
+    clean.match(/<ol[^>]*>([\s\S]*?<strong>\$[\d,]+<\/strong>[\s\S]*?)<\/ol>/i);
+
+  const entries: RevenueLeaderboardRow[] = [];
+  if (listMatch) {
+    const rowMatches = listMatch[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi);
+    for (const rowMatch of rowMatches) {
+      const rowHtml = rowMatch[1];
+
+      const rankMatch =
+        rowHtml.match(/<span[^>]*rank[^>]*>\s*(\d+)\s*<\/span>/i) ||
+        rowHtml.match(/<span[^>]*>\s*(\d+)\s*<\/span>/i);
+      const rank = rankMatch ? Number.parseInt(rankMatch[1], 10) : entries.length + 1;
+
+      const personMatch = rowHtml.match(
+        /<div[^>]*person[^>]*>([\s\S]*?)<\/div>/i
+      );
+      const personHtml = personMatch ? personMatch[1] : rowHtml;
+
+      const imgMatch = personHtml.match(/<img[^>]*\ssrc="([^"]+)"/i);
+      const avatarUrl = validateHttpsImageUrl(imgMatch?.[1]);
+
+      const spanMatches = [...personHtml.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/gi)];
+      const rawName =
+        spanMatches.length > 0
+          ? spanMatches[spanMatches.length - 1][1]
+          : 'Builder';
+      const builder =
+        decodeHtmlEntities(rawName.replace(/<[^>]+>/g, '')).trim() || 'Builder';
+
+      const initialSpan = personHtml.match(
+        /<span[^>]*initial[^>]*>([\s\S]*?)<\/span>/i
+      );
+      const rawInitial = initialSpan
+        ? decodeHtmlEntities(initialSpan[1]).trim()
+        : builder.charAt(0);
+      const initial = (rawInitial || 'B').charAt(0).toUpperCase();
+
+      const amountMatch =
+        rowHtml.match(
+          /<div[^>]*amount[^>]*>[\s\S]*?<strong>([\s\S]*?)<\/strong>/i
+        ) || rowHtml.match(/<strong>(\$[\d,]+)<\/strong>/i);
+      const revenueText = amountMatch
+        ? decodeHtmlEntities(amountMatch[1].replace(/<[^>]+>/g, '')).trim()
+        : '$0';
+      const revenueAmount =
+        Number.parseInt(revenueText.replace(/[^0-9]/g, ''), 10) || 0;
+
+      entries.push({
+        rank,
+        builder,
+        avatarUrl,
+        initial,
+        revenueText,
+        revenueAmount,
+      });
+    }
   }
 
-  const upperKey = key.toUpperCase();
-  if (upperKey === DEV_TEST_KEYS.hero) {
-    return { valid: true, normalizedKey: upperKey };
-  }
-  if (upperKey === DEV_TEST_KEYS.featured) {
-    if (tier === 'hero') {
-      return {
-        valid: false,
-        normalizedKey: upperKey,
-        message: `${DEV_TEST_KEYS.featured} is valid for Featured Spot ($9). Use ${DEV_TEST_KEYS.hero} for Launch Booster Hero.`,
-      };
-    }
-    return { valid: true, normalizedKey: upperKey };
+  return {
+    sourceUrl: REVENUE_LEADERBOARD_URL,
+    shownCount: shownCount || entries.length,
+    totalParticipants: totalParticipants || entries.length,
+    entries,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+async function fetchLiveRevenueLeaderboard(
+  forceRefresh = false
+): Promise<RevenueLeaderboardPayload> {
+  const now = Date.now();
+  if (!forceRefresh && cachedLeaderboard && cachedLeaderboard.expiresAt > now) {
+    return cachedLeaderboard.data;
   }
 
   try {
-    const response = await fetch(DODO_LICENSE_VALIDATE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ license_key: key }),
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const response = await fetch(REVENUE_LEADERBOARD_URL, {
+      headers: {
+        'User-Agent': 'ShipRadar/1.0 (+https://www.ship-or-die.com)',
+        Accept: 'text/html',
+      },
+      signal: controller.signal,
     });
+    clearTimeout(timeout);
 
     if (!response.ok) {
-      return {
-        valid: false,
-        normalizedKey: key,
-        message:
-          'License key could not be verified. Check your key or use a dev test key.',
-      };
+      throw new Error(`Upstream leaderboard returned HTTP ${response.status}`);
     }
 
-    const payload = (await response.json()) as {
-      valid?: boolean;
-      status?: string;
-    };
-
-    const isValid =
-      payload.valid === true || payload.status?.toLowerCase() === 'active';
-
-    if (!isValid) {
-      return {
-        valid: false,
-        normalizedKey: key,
-        message: 'This license key is inactive or invalid.',
-      };
+    const html = await response.text();
+    const parsed = parseRevenueLeaderboardHtml(html);
+    if (parsed.entries.length === 0) {
+      throw new Error('No revenue leaderboard rows found in upstream page.');
     }
 
-    return { valid: true, normalizedKey: key };
-  } catch {
-    return {
-      valid: false,
-      normalizedKey: key,
-      message:
-        'Unable to reach Dodo Payments license validation. Check your network or use a dev test key.',
+    cachedLeaderboard = {
+      data: parsed,
+      expiresAt: now + LEADERBOARD_CACHE_TTL_MS,
     };
+    return parsed;
+  } catch (err) {
+    if (cachedLeaderboard) {
+      return cachedLeaderboard.data;
+    }
+    throw err;
   }
 }
 
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '64kb' }));
+
+  app.get('/api/revenue-leaderboard', async (req: Request, res: Response) => {
+    const forceRefresh = req.query.refresh === '1';
+    try {
+      const payload = await fetchLiveRevenueLeaderboard(forceRefresh);
+      res.json(payload);
+    } catch (err) {
+      res.status(502).json({
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Unable to fetch revenue leaderboard.',
+      });
+    }
+  });
 
   app.get('/api/launches', async (_req: Request, res: Response) => {
     const client = getServerSupabaseClient();
@@ -210,8 +325,6 @@ async function startServer() {
     const rawHandle =
       typeof body.maker_handle === 'string' ? body.maker_handle.trim() : '';
     const tier = typeof body.tier === 'string' ? body.tier : '';
-    const rawLicense =
-      typeof body.license_key === 'string' ? body.license_key : '';
 
     if (!name || name.length > 100) {
       res.status(400).json({ error: 'Please enter a valid app name.' });
@@ -241,18 +354,6 @@ async function startServer() {
       return;
     }
 
-    let validatedLicenseKey: string | null = null;
-    if (tier === 'featured' || tier === 'hero') {
-      const check = await validateServerDodoLicense(rawLicense, tier);
-      if (!check.valid) {
-        res.status(400).json({
-          error: check.message || 'Invalid license key for selected tier.',
-        });
-        return;
-      }
-      validatedLicenseKey = check.normalizedKey;
-    }
-
     const normalizedHandle = rawHandle.startsWith('@')
       ? rawHandle
       : `@${rawHandle}`;
@@ -266,7 +367,7 @@ async function startServer() {
         category,
         maker_handle: normalizedHandle,
         tier,
-        license_key: validatedLicenseKey,
+        license_key: null,
         upvotes: 1,
         approved: true,
       })
@@ -312,6 +413,45 @@ async function startServer() {
     }
 
     res.json({ ok: true });
+  });
+
+  app.get('/api/favicon', async (req: Request, res: Response) => {
+    const rawDomain = String(req.query.domain || '').trim().toLowerCase();
+    const DOMAIN_REGEX =
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+    if (!rawDomain || rawDomain.length > 253 || !DOMAIN_REGEX.test(rawDomain)) {
+      res.status(400).json({ error: 'Invalid domain parameter.' });
+      return;
+    }
+
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const upstream = await fetch(
+        `https://www.google.com/s2/favicons?domain=${encodeURIComponent(rawDomain)}&sz=128`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timeout);
+
+      const contentType = upstream.headers.get('content-type') || '';
+      if (!upstream.ok || !contentType.startsWith('image/')) {
+        res.status(404).end();
+        return;
+      }
+
+      const arrayBuffer = await upstream.arrayBuffer();
+      if (arrayBuffer.byteLength === 0 || arrayBuffer.byteLength > 524_288) {
+        res.status(404).end();
+        return;
+      }
+
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(Buffer.from(arrayBuffer));
+    } catch {
+      res.status(404).end();
+    }
   });
 
   app.all('/api/*', (_req: Request, res: Response) => {

@@ -64,6 +64,12 @@ export function Navbar({
             Leaderboard
           </a>
           <a
+            href="#revenue-leaderboard"
+            className="hover:text-zinc-950 dark:hover:text-[#d1fe17] transition-colors duration-150 whitespace-nowrap shrink-0"
+          >
+            Revenue
+          </a>
+          <a
             href="#launch-tiers"
             className="hover:text-zinc-950 dark:hover:text-[#d1fe17] transition-colors duration-150 whitespace-nowrap shrink-0"
           >

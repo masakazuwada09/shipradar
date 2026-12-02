@@ -12,11 +12,10 @@ import { LaunchTiersSection } from './components/LaunchTiersSection';
 import { Navbar } from './components/Navbar';
 import { PirateShipRadar } from './components/PirateShipRadar';
 import { PrivacyModal } from './components/PrivacyModal';
+import { RevenueLeaderboard } from './components/RevenueLeaderboard';
 import { ShareCardModal } from './components/ShareCardModal';
 import { SubmitModal } from './components/SubmitModal';
-import { SupabaseModal } from './components/SupabaseModal';
 import {
-  getSupabaseConfigStatus,
   getVotedLaunchIds,
   incrementUpvoteRpc,
   insertLaunch,
@@ -32,9 +31,6 @@ import {
 } from './types/launch';
 
 export default function App() {
-  const [supabaseStatus, setSupabaseStatus] = useState(() =>
-    getSupabaseConfigStatus()
-  );
   const [launches, setLaunches] = useState<ProductLaunch[]>([]);
   const [votedIds, setVotedIds] = useState<string[]>(() =>
     getVotedLaunchIds()
@@ -54,7 +50,6 @@ export default function App() {
   const [shareLaunchTarget, setShareLaunchTarget] =
     useState<ProductLaunch | null>(null);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
-  const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('shipradar_theme_v2') === 'dark';
@@ -81,11 +76,9 @@ export default function App() {
     setIsLoading(true);
     setFetchError(null);
     try {
-      const { status, launches: rows } = await loadLaunchesState();
-      setSupabaseStatus(status);
+      const { launches: rows } = await loadLaunchesState();
       setLaunches(rows);
     } catch (err) {
-      setSupabaseStatus(getSupabaseConfigStatus());
       setFetchError(
         err instanceof Error
           ? err.message
@@ -238,7 +231,6 @@ export default function App() {
             featuredLaunches={featuredLaunches}
             votedIds={votedIds}
             isLoading={isLoading}
-            isSupabaseConfigured={supabaseStatus.isConfigured}
             onUpvote={handleUpvote}
             onShareLaunch={setShareLaunchTarget}
             onOpenSubmit={handleOpenSubmit}
@@ -250,7 +242,6 @@ export default function App() {
           totalLaunches={launches.length}
           isLoading={isLoading}
           fetchError={fetchError}
-          isSupabaseConfigured={supabaseStatus.isConfigured}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           selectedCategory={selectedCategory}
@@ -262,27 +253,24 @@ export default function App() {
           onShareLaunch={setShareLaunchTarget}
           onResetFilters={handleResetFilters}
           onOpenSubmit={handleOpenSubmit}
-          onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
         />
+
+        <RevenueLeaderboard />
 
         <LaunchTiersSection onSelectTier={handleOpenSubmit} />
       </main>
 
       <Footer
-        isSupabaseConfigured={supabaseStatus.isConfigured}
         onOpenSubmit={handleOpenSubmit}
         onOpenPrivacy={() => setIsPrivacyOpen(true)}
-        onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
       />
 
       <SubmitModal
         isOpen={isSubmitOpen}
         initialTier={submitInitialTier}
-        isSupabaseConfigured={supabaseStatus.isConfigured}
         onClose={() => setIsSubmitOpen(false)}
         onSubmitLaunch={handleSubmitLaunch}
         onOpenShareCard={setShareLaunchTarget}
-        onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
       />
 
       <ShareCardModal
@@ -293,14 +281,6 @@ export default function App() {
       <PrivacyModal
         isOpen={isPrivacyOpen}
         onClose={() => setIsPrivacyOpen(false)}
-      />
-
-      <SupabaseModal
-        isOpen={isSupabaseModalOpen}
-        onClose={() => setIsSupabaseModalOpen(false)}
-        onConfigSaved={() => {
-          void loadLaunches();
-        }}
       />
     </div>
   );

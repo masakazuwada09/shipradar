@@ -31,3 +31,14 @@ export function buildShipRadarMarkdownBadge(
   const targetUrl = safeUrl === '#' ? 'https://shipradar.app' : safeUrl;
   return `[![Featured on ShipRadar](https://shipradar.app/badges/dec-2026-featured.svg)](${targetUrl} "${safeName} on ShipRadar")`;
 }
+
+export function getDisplayDomain(rawUrl: string): string {
+  const safe = getSafeExternalHref(rawUrl);
+  if (safe === '#') return '';
+  try {
+    return new URL(safe).hostname.replace(/^www\./i, '');
+  } catch {
+    return '';
+  }
+}
+

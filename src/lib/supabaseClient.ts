@@ -1,13 +1,11 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { LaunchTier, NewLaunchInput, ProductLaunch } from '../types/launch';
 
-const LOCAL_URL_KEY = 'shipradar_supabase_url_v1';
-const LOCAL_ANON_KEY = 'shipradar_supabase_anon_key_v1';
 const VOTED_IDS_KEY = 'shipradar_voted_launch_ids_v1';
 
 export interface SupabaseConfigStatus {
   isConfigured: boolean;
-  source: 'server' | 'env' | 'localStorage' | 'none';
+  source: 'server' | 'env' | 'none';
   url: string;
 }
 
@@ -38,7 +36,7 @@ function isValidSupabaseUrl(rawUrl: string): boolean {
 export function getSupabaseConfig(): {
   url: string;
   anonKey: string;
-  source: 'env' | 'localStorage' | 'none';
+  source: 'env' | 'none';
 } {
   const envUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
   const envKey = (
@@ -47,16 +45,6 @@ export function getSupabaseConfig(): {
 
   if (envUrl && envKey && isValidSupabaseUrl(envUrl)) {
     return { url: envUrl, anonKey: envKey, source: 'env' };
-  }
-
-  try {
-    const localUrl = window.localStorage.getItem(LOCAL_URL_KEY)?.trim() ?? '';
-    const localKey = window.localStorage.getItem(LOCAL_ANON_KEY)?.trim() ?? '';
-    if (localUrl && localKey && isValidSupabaseUrl(localUrl)) {
-      return { url: localUrl, anonKey: localKey, source: 'localStorage' };
-    }
-  } catch {
-    // Ignore storage read errors
   }
 
   return { url: '', anonKey: '', source: 'none' };
@@ -76,22 +64,6 @@ export function getSupabaseConfigStatus(): SupabaseConfigStatus {
     source: cfg.source,
     url: cfg.url,
   };
-}
-
-export function saveLocalSupabaseConfig(url: string, anonKey: string): void {
-  if (!isValidSupabaseUrl(url)) {
-    throw new Error('Supabase URL must be a valid https:// project URL.');
-  }
-  if (!anonKey.trim()) {
-    throw new Error('Supabase Anon Key is required.');
-  }
-  window.localStorage.setItem(LOCAL_URL_KEY, url.trim());
-  window.localStorage.setItem(LOCAL_ANON_KEY, anonKey.trim());
-}
-
-export function clearLocalSupabaseConfig(): void {
-  window.localStorage.removeItem(LOCAL_URL_KEY);
-  window.localStorage.removeItem(LOCAL_ANON_KEY);
 }
 
 let cachedClient: SupabaseClient | null = null;
@@ -325,42 +297,3 @@ export async function incrementUpvoteRpc(
   const updatedIds = recordVotedLaunchId(launchId);
   return { votedIds: updatedIds };
 }
-
-export const SUPABASE_SETUP_SQL = `-- 1. Create public.launches table
-create table if not exists public.launches (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  tagline text not null,
-  url text not null,
-  category text not null,
-  maker_handle text not null,
-  tier text not null default 'free' check (tier in ('free', 'featured', 'hero')),
-  license_key text,
-  upvotes int not null default 0,
-  approved boolean not null default true,
-  created_at timestamptz not null default now()
-);
-
--- 2. Enable RLS & public policies for directory read/submit
-alter table public.launches enable row level security;
-
-create policy "Public can view approved launches"
-  on public.launches for select
-  using (approved = true);
-
-create policy "Public can submit launches"
-  on public.launches for insert
-  with check (approved = true);
-
--- 3. Atomic upvote RPC
-create or replace function public.increment_upvote(launch_id uuid)
-returns void
-language plpgsql
-security definer
-as $$
-begin
-  update public.launches
-  set upvotes = upvotes + 1
-  where id = launch_id and approved = true;
-end;
-$$;`;
