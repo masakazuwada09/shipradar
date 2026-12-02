@@ -320,9 +320,11 @@ export function drawLaunchCardToCanvas(
   if (!ctx) return;
 
   const isPaid = launch.tier === 'featured' || launch.tier === 'hero';
+  const freeSafeTheme: ShareCardThemeId =
+    style.theme === 'alabaster' ? 'alabaster' : 'obsidian';
   const activeStyle: ShareCardStyleOptions = isPaid
     ? style
-    : { theme: 'obsidian', design: 'preview', showPreview: true };
+    : { theme: freeSafeTheme, design: 'preview', showPreview: true };
 
   const palette = getThemePalette(activeStyle.theme, launch.tier);
 

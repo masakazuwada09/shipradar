@@ -1,5 +1,6 @@
 import {
   Check,
+  Code2,
   Copy,
   Download,
   ExternalLink,
@@ -153,13 +154,82 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
           </button>
         </div>
 
-        {/* Single borderless card frame — no doubled border */}
-        <div className="mt-5 overflow-hidden rounded-lg shadow-lg">
-          <canvas
-            ref={canvasRef}
-            className="block h-auto w-full"
-            aria-label={`${launch.name} shareable launch card preview`}
-          />
+        {/* Single borderless card frame + right-side vertical icon-only action toolbar */}
+        <div className="mt-5 flex items-center gap-3">
+          <div className="min-w-0 flex-1 overflow-hidden rounded-lg shadow-lg">
+            <canvas
+              ref={canvasRef}
+              className="block h-auto w-full"
+              aria-label={`${launch.name} shareable launch card preview`}
+            />
+          </div>
+
+          <div className="flex shrink-0 flex-col items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadPng}
+              title="Download PNG"
+              aria-label="Download PNG"
+              className="inline-flex h-10 w-10 items-center justify-center rounded border border-[#4d6400]/30 dark:border-[#d1fe17]/60 bg-[#d1fe17] text-zinc-950 shadow-[0_0_20px_rgba(209,254,23,0.22)] hover:bg-[#dcff4d] transition-colors cursor-pointer"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => copyText(shareText, 'post')}
+              title={copiedType === 'post' ? 'Copied post' : 'Copy post text'}
+              aria-label={
+                copiedType === 'post' ? 'Copied post' : 'Copy post text'
+              }
+              className="inline-flex h-10 w-10 items-center justify-center rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors cursor-pointer"
+            >
+              {copiedType === 'post' ? (
+                <Check
+                  className="h-4 w-4 text-[#4d6400] dark:text-[#d1fe17]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Copy className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => copyText(markdownBadge, 'badge')}
+              title={
+                copiedType === 'badge'
+                  ? 'Copied Markdown badge'
+                  : 'Copy Markdown badge'
+              }
+              aria-label={
+                copiedType === 'badge'
+                  ? 'Copied Markdown badge'
+                  : 'Copy Markdown badge'
+              }
+              className="inline-flex h-10 w-10 items-center justify-center rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors cursor-pointer"
+            >
+              {copiedType === 'badge' ? (
+                <Check
+                  className="h-4 w-4 text-[#4d6400] dark:text-[#d1fe17]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Code2 className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+
+            <a
+              href={tweetIntentUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Post on X"
+              aria-label="Post on X"
+              className="inline-flex h-10 w-10 items-center justify-center rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors"
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </div>
         </div>
 
         {/* Paid Featured & Hero Theme + Design Controls */}
@@ -246,74 +316,48 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
             </div>
           </div>
         ) : (
-          <div className="mt-4 flex items-center gap-2 rounded border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-[11px] text-zinc-600 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-zinc-400">
-            <Sparkles
-              className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
-              aria-hidden="true"
-            />
-            <span>
-              Featured ($9) &amp; Hero ($19) passes unlock 4 custom card themes,
-              radar &amp; spotlight designs, and preview toggle.
-            </span>
+          <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-[#0d1015] sm:grid-cols-2 sm:items-center">
+            <div>
+              <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Free Card Theme
+              </span>
+              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                {SHARE_CARD_THEMES.slice(0, 2).map((theme) => {
+                  const active = cardTheme === theme.id;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => setCardTheme(theme.id)}
+                      className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'border-zinc-950 bg-white text-zinc-950 dark:border-[#d1fe17] dark:bg-[#09090b] dark:text-[#d1fe17]'
+                          : 'border-zinc-200 bg-white/70 text-zinc-700 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300 dark:hover:border-zinc-600'
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-3 w-3 shrink-0 rounded-sm border-2 ${theme.swatchClass}`}
+                      />
+                      <span className="truncate">{theme.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2 rounded border border-amber-500/35 bg-amber-500/10 px-3 py-2 font-mono text-[11px] leading-relaxed text-zinc-700 dark:border-amber-500/30 dark:bg-amber-500/[0.06] dark:text-zinc-300">
+              <Sparkles
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                aria-hidden="true"
+              />
+              <span>
+                Featured ($9) &amp; Hero ($19) passes unlock 4 custom card
+                themes, radar &amp; spotlight designs, and preview toggle.
+              </span>
+            </div>
           </div>
         )}
-
-        <div className="mt-5 flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleDownloadPng}
-            className="inline-flex items-center justify-center gap-1.5 rounded border border-[#4d6400]/30 dark:border-[#d1fe17]/60 bg-[#d1fe17] px-4 py-2.5 font-mono text-xs font-bold uppercase text-zinc-950 shadow-[0_0_20px_rgba(209,254,23,0.22)] hover:bg-[#dcff4d] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>DOWNLOAD PNG</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => copyText(shareText, 'post')}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] px-4 py-2.5 font-mono text-xs font-bold uppercase dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            {copiedType === 'post' ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-[#4d6400] dark:text-[#d1fe17]" />
-                <span>COPIED POST</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>COPY POST</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => copyText(markdownBadge, 'badge')}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] px-4 py-2.5 font-mono text-xs font-bold uppercase dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            {copiedType === 'badge' ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-[#4d6400] dark:text-[#d1fe17]" />
-                <span>COPIED BADGE</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>COPY BADGE</span>
-              </>
-            )}
-          </button>
-
-          <a
-            href={tweetIntentUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 rounded border border-zinc-300 bg-zinc-50 text-zinc-900 hover:border-zinc-900 dark:border-zinc-700 dark:bg-[#0d1015] px-4 py-2.5 font-mono text-xs font-bold uppercase dark:text-white dark:hover:border-[#d1fe17]/50 transition-colors whitespace-nowrap"
-          >
-            <span>POST ON X</span>
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
-        </div>
       </div>
     </div>
   );
