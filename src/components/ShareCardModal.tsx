@@ -10,6 +10,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
+  POLAR_FEATURED_CHECKOUT_URL,
+  POLAR_HERO_CHECKOUT_URL,
+} from '../config/payments';
+import { savePendingPolarLaunch } from '../lib/polarPendingLaunch';
+import {
   drawLaunchCardToCanvas,
   loadLaunchCardAssets,
   SHARE_CARD_DESIGNS,
@@ -19,7 +24,7 @@ import {
   ShareCardThemeId,
 } from '../lib/renderLaunchCardPng';
 import { buildShipRadarMarkdownBadge } from '../lib/urlUtils';
-import { ProductLaunch } from '../types/launch';
+import { LaunchCategory, ProductLaunch } from '../types/launch';
 
 interface ShareCardModalProps {
   launch: ProductLaunch | null;
@@ -33,6 +38,7 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
   const [cardTheme, setCardTheme] = useState<ShareCardThemeId>('obsidian');
   const [cardDesign, setCardDesign] = useState<ShareCardDesignId>('preview');
   const [showPreview, setShowPreview] = useState<boolean>(true);
+  const [showMoreThemes, setShowMoreThemes] = useState<boolean>(false);
   const styleRef = useRef({
     theme: cardTheme,
     design: cardDesign,
@@ -53,6 +59,7 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
     setCardTheme(defaultTheme);
     setCardDesign(defaultDesign);
     setShowPreview(true);
+    setShowMoreThemes(false);
     styleRef.current = {
       theme: defaultTheme,
       design: defaultDesign,
@@ -85,11 +92,17 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
   useEffect(() => {
     if (!launch) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (showMoreThemes) {
+          setShowMoreThemes(false);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [launch, onClose]);
+  }, [launch, showMoreThemes, onClose]);
 
   if (!launch) return null;
 
@@ -316,49 +329,230 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
             </div>
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-[#0d1015] sm:grid-cols-2 sm:items-center">
-            <div>
-              <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Free Card Theme
-              </span>
-              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                {SHARE_CARD_THEMES.slice(0, 2).map((theme) => {
-                  const active = cardTheme === theme.id;
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      onClick={() => setCardTheme(theme.id)}
-                      className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
-                        active
-                          ? 'border-zinc-950 bg-white text-zinc-950 dark:border-[#d1fe17] dark:bg-[#09090b] dark:text-[#d1fe17]'
-                          : 'border-zinc-200 bg-white/70 text-zinc-700 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300 dark:hover:border-zinc-600'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`h-3 w-3 shrink-0 rounded-sm border-2 ${theme.swatchClass}`}
-                      />
-                      <span className="truncate">{theme.label}</span>
-                    </button>
-                  );
-                })}
+          <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-[#0d1015]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+              <div>
+                <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Free Card Theme
+                </span>
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                  {SHARE_CARD_THEMES.slice(0, 2).map((theme) => {
+                    const active = cardTheme === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => setCardTheme(theme.id)}
+                        className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'border-zinc-950 bg-white text-zinc-950 dark:border-[#d1fe17] dark:bg-[#09090b] dark:text-[#d1fe17]'
+                            : 'border-zinc-200 bg-white/70 text-zinc-700 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300 dark:hover:border-zinc-600'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-3 w-3 shrink-0 rounded-sm border-2 ${theme.swatchClass}`}
+                        />
+                        <span className="truncate">{theme.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            <div className="flex items-start gap-2 rounded border border-amber-500/35 bg-amber-500/10 px-3 py-2 font-mono text-[11px] leading-relaxed text-zinc-700 dark:border-amber-500/30 dark:bg-amber-500/[0.06] dark:text-zinc-300">
-              <Sparkles
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
-                aria-hidden="true"
-              />
-              <span>
-                Featured ($9) &amp; Hero ($19) passes unlock 4 custom card
-                themes, radar &amp; spotlight designs, and preview toggle.
-              </span>
+              <label
+                className={`inline-flex items-center gap-2 rounded border px-3 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer select-none whitespace-nowrap ${
+                  showMoreThemes
+                    ? 'border-amber-500 bg-amber-500/15 text-amber-900 dark:border-amber-400 dark:bg-amber-500/15 dark:text-amber-300'
+                    : 'border-zinc-200 bg-white/70 text-zinc-700 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300 dark:hover:border-zinc-600'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={showMoreThemes}
+                  onChange={(e) => setShowMoreThemes(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded accent-amber-500 cursor-pointer"
+                />
+                <Sparkles
+                  className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400"
+                  aria-hidden="true"
+                />
+                <span>More Themes?</span>
+              </label>
             </div>
           </div>
         )}
       </div>
+
+      {/* Separate Upgrade Modal for More Themes */}
+      {!isPaidTier && showMoreThemes && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="more-themes-title"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-950/60 dark:bg-black/80 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowMoreThemes(false);
+          }}
+        >
+          <div className="w-full max-w-xl rounded-lg border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#09090b]">
+            <div className="flex items-start justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+              <div>
+                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>UNLOCK CARD STUDIO</span>
+                </div>
+                <h3
+                  id="more-themes-title"
+                  className="mt-1 font-display text-lg font-extrabold uppercase tracking-tight text-zinc-950 dark:text-white"
+                >
+                  UPGRADE FOR MORE THEMES &amp; DESIGNS
+                </h3>
+                <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                  Upgrade{' '}
+                  <span className="font-semibold text-zinc-950 dark:text-white">
+                    {launch.name}
+                  </span>{' '}
+                  via Polar.sh to unlock all 4 custom card themes, Spotlight
+                  &amp; Radar designs, and preview toggle.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMoreThemes(false)}
+                aria-label="Close upgrade modal"
+                className="rounded border border-zinc-200 p-1.5 text-zinc-500 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {/* Featured ($9) Card */}
+              <div className="flex flex-col justify-between rounded-lg border border-amber-500/45 bg-zinc-50 p-4 dark:border-amber-400/35 dark:bg-[#0d1015]">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-extrabold uppercase text-amber-700 dark:text-amber-300">
+                      ★ FEATURED
+                    </span>
+                    <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white tabular-nums">
+                      $9
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-400">
+                    One-time Spotlight &amp; Card Studio unlock
+                  </p>
+                  <ul className="mt-3 space-y-2 border-t border-zinc-200 pt-3 text-xs text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
+                    <li className="flex items-center gap-2">
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                        aria-hidden="true"
+                      />
+                      <span>4 custom card themes</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                        aria-hidden="true"
+                      />
+                      <span>Spotlight &amp; Radar designs</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                        aria-hidden="true"
+                      />
+                      <span>Preview toggle + Pinned Spotlight</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <a
+                  href={POLAR_FEATURED_CHECKOUT_URL || 'https://polar.sh'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    savePendingPolarLaunch({
+                      name: launch.name,
+                      tagline: launch.tagline,
+                      url: launch.url,
+                      category: launch.category as LaunchCategory,
+                      maker_handle: launch.maker_handle,
+                      tier: 'featured',
+                      license_key: null,
+                    })
+                  }
+                  className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded bg-amber-400 px-3.5 py-2.5 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-amber-300 transition-colors"
+                >
+                  <span>Pay via Polar.sh ($9)</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
+
+              {/* Hero Booster ($19) Card */}
+              <div className="flex flex-col justify-between rounded-lg border border-[#4d6400]/45 bg-zinc-50 p-4 dark:border-[#d1fe17]/40 dark:bg-[#0d1015]">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-extrabold uppercase text-[#4d6400] dark:text-[#d1fe17]">
+                      ⚡ HERO BOOSTER
+                    </span>
+                    <span className="font-mono text-lg font-extrabold text-zinc-950 dark:text-white tabular-nums">
+                      $19
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-400">
+                    Top Hero placement &amp; full Card Studio
+                  </p>
+                  <ul className="mt-3 space-y-2 border-t border-zinc-200 pt-3 text-xs text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
+                    <li className="flex items-center gap-2">
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0 text-[#4d6400] dark:text-[#d1fe17]"
+                        aria-hidden="true"
+                      />
+                      <span>4 custom card themes</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0 text-[#4d6400] dark:text-[#d1fe17]"
+                        aria-hidden="true"
+                      />
+                      <span>Spotlight, Radar &amp; preview toggle</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0 text-[#4d6400] dark:text-[#d1fe17]"
+                        aria-hidden="true"
+                      />
+                      <span>Priority #1 Hero + Featured Spotlight</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <a
+                  href={POLAR_HERO_CHECKOUT_URL || 'https://polar.sh'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    savePendingPolarLaunch({
+                      name: launch.name,
+                      tagline: launch.tagline,
+                      url: launch.url,
+                      category: launch.category as LaunchCategory,
+                      maker_handle: launch.maker_handle,
+                      tier: 'hero',
+                      license_key: null,
+                    })
+                  }
+                  className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#d1fe17] px-3.5 py-2.5 font-mono text-xs font-bold uppercase text-zinc-950 hover:bg-[#dcff4d] transition-colors"
+                >
+                  <span>Pay via Polar.sh ($19)</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
