@@ -71,14 +71,20 @@ export function RevenueLeaderboard() {
       });
       const payload = (await res.json().catch(() => ({}))) as
         | RevenueLeaderboardResponse
-        | { error?: string };
+        | { error?: unknown };
 
       if (!res.ok || !('entries' in payload)) {
-        throw new Error(
-          'error' in payload && payload.error
-            ? payload.error
-            : 'Unable to load revenue leaderboard.'
-        );
+        const rawErr = 'error' in payload ? payload.error : null;
+        const message =
+          typeof rawErr === 'string' && rawErr.trim()
+            ? rawErr
+            : typeof rawErr === 'object' &&
+                rawErr !== null &&
+                'message' in rawErr &&
+                typeof (rawErr as { message?: unknown }).message === 'string'
+              ? (rawErr as { message: string }).message
+              : `Unable to load revenue leaderboard (HTTP ${res.status}).`;
+        throw new Error(message);
       }
 
       setData(payload);
