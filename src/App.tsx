@@ -175,7 +175,8 @@ export default function App() {
         item.name.toLowerCase().includes(query) ||
         item.tagline.toLowerCase().includes(query) ||
         item.maker_handle.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query)
+        item.category.toLowerCase().includes(query) ||
+        (item.ship_type ?? '').toLowerCase().includes(query)
       );
     });
 

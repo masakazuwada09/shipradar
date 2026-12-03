@@ -16,6 +16,7 @@ import {
 import { savePendingPolarLaunch } from '../lib/polarPendingLaunch';
 import {
   drawLaunchCardToCanvas,
+  FREE_CARD_THEMES,
   loadLaunchCardAssets,
   SHARE_CARD_DESIGNS,
   SHARE_CARD_THEMES,
@@ -336,7 +337,7 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
                   Free Card Theme
                 </span>
                 <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                  {SHARE_CARD_THEMES.slice(0, 2).map((theme) => {
+                  {FREE_CARD_THEMES.map((theme) => {
                     const active = cardTheme === theme.id;
                     return (
                       <button
@@ -345,13 +346,13 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
                         onClick={() => setCardTheme(theme.id)}
                         className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'border-zinc-950 bg-white text-zinc-950 dark:border-[#d1fe17] dark:bg-[#09090b] dark:text-[#d1fe17]'
+                            ? 'border-zinc-950 bg-white text-zinc-950 dark:border-white dark:bg-[#09090b] dark:text-white'
                             : 'border-zinc-200 bg-white/70 text-zinc-700 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300 dark:hover:border-zinc-600'
                         }`}
                       >
                         <span
                           aria-hidden="true"
-                          className={`h-3 w-3 shrink-0 rounded-sm border-2 ${theme.swatchClass}`}
+                          className={`h-3 w-3 shrink-0 rounded-sm border ${theme.swatchClass}`}
                         />
                         <span className="truncate">{theme.label}</span>
                       </button>
@@ -477,6 +478,7 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
                       tagline: launch.tagline,
                       url: launch.url,
                       category: launch.category as LaunchCategory,
+                      ship_type: launch.ship_type || 'Startup',
                       maker_handle: launch.maker_handle,
                       tier: 'featured',
                       license_key: null,
@@ -538,6 +540,7 @@ export function ShareCardModal({ launch, onClose }: ShareCardModalProps) {
                       tagline: launch.tagline,
                       url: launch.url,
                       category: launch.category as LaunchCategory,
+                      ship_type: launch.ship_type || 'Startup',
                       maker_handle: launch.maker_handle,
                       tier: 'hero',
                       license_key: null,

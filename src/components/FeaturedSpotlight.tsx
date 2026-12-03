@@ -220,6 +220,12 @@ export function FeaturedSpotlight({
                       </h3>
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
                         <span className="uppercase">{launch.category}</span>
+                        {launch.ship_type && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="uppercase">{launch.ship_type}</span>
+                          </>
+                        )}
                         <span aria-hidden="true">·</span>
                         <span className="truncate">{launch.maker_handle}</span>
                       </div>

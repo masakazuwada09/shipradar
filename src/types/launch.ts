@@ -24,6 +24,7 @@ export interface ProductLaunch {
   tagline: string;
   url: string;
   category: LaunchCategory | string;
+  ship_type?: string | null;
   maker_handle: string;
   tier: LaunchTier;
   license_key: string | null;
@@ -37,6 +38,7 @@ export interface NewLaunchInput {
   tagline: string;
   url: string;
   category: LaunchCategory;
+  ship_type: string;
   maker_handle: string;
   tier: LaunchTier;
   license_key: string | null;

@@ -15,6 +15,15 @@ export interface ShareCardAssets {
   faviconImage?: HTMLImageElement | null;
 }
 
+export const FREE_CARD_THEMES: {
+  id: Extract<ShareCardThemeId, 'obsidian' | 'alabaster'>;
+  label: string;
+  swatchClass: string;
+}[] = [
+  { id: 'obsidian', label: 'Dark Mode', swatchClass: 'bg-[#09090b] border-zinc-500' },
+  { id: 'alabaster', label: 'Light Mode', swatchClass: 'bg-white border-zinc-300' },
+];
+
 export const SHARE_CARD_THEMES: {
   id: ShareCardThemeId;
   label: string;
@@ -54,8 +63,46 @@ interface ThemePalette {
 
 function getThemePalette(
   themeId: ShareCardThemeId,
-  tier: ProductLaunch['tier']
+  tier: ProductLaunch['tier'],
+  isPaid: boolean
 ): ThemePalette {
+  if (!isPaid) {
+    if (themeId === 'alabaster') {
+      return {
+        bg: '#ffffff',
+        glow: 'rgba(0, 0, 0, 0)',
+        glowSecondary: 'rgba(0, 0, 0, 0)',
+        accent: '#09090b',
+        eyebrow: '#71717a',
+        title: '#09090b',
+        body: '#27272a',
+        muted: '#52525b',
+        divider: 'rgba(228, 228, 231, 0.9)',
+        badgeBg: 'rgba(9, 9, 11, 0.06)',
+        badgeBorder: 'transparent',
+        badgeText: '#18181b',
+        dot: 'rgba(9, 9, 11, 0.04)',
+        grid: 'rgba(9, 9, 11, 0.04)',
+      };
+    }
+    return {
+      bg: '#09090b',
+      glow: 'rgba(0, 0, 0, 0)',
+      glowSecondary: 'rgba(0, 0, 0, 0)',
+      accent: '#ffffff',
+      eyebrow: '#a1a1aa',
+      title: '#ffffff',
+      body: '#e4e4e7',
+      muted: '#a1a1aa',
+      divider: 'rgba(63, 63, 70, 0.55)',
+      badgeBg: 'rgba(255, 255, 255, 0.08)',
+      badgeBorder: 'transparent',
+      badgeText: '#f4f4f5',
+      dot: 'rgba(255, 255, 255, 0.04)',
+      grid: 'rgba(255, 255, 255, 0.04)',
+    };
+  }
+
   switch (themeId) {
     case 'alabaster':
       return {
@@ -326,7 +373,7 @@ export function drawLaunchCardToCanvas(
     ? style
     : { theme: freeSafeTheme, design: 'preview', showPreview: true };
 
-  const palette = getThemePalette(activeStyle.theme, launch.tier);
+  const palette = getThemePalette(activeStyle.theme, launch.tier, isPaid);
 
   // Full-bleed single card background (no outer frame or double border)
   ctx.fillStyle = palette.bg;
@@ -367,27 +414,29 @@ export function drawLaunchCardToCanvas(
     }
   }
 
-  // Spotlight halo or subtle top glow
-  const glowRadius = activeStyle.design === 'spotlight' ? 860 : 620;
-  const radial = ctx.createRadialGradient(220, 70, 20, 220, 70, glowRadius);
-  radial.addColorStop(0, palette.glow);
-  radial.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = radial;
-  ctx.fillRect(0, 0, width, height);
-
-  if (activeStyle.design === 'spotlight') {
-    const secondary = ctx.createRadialGradient(
-      width - 120,
-      height - 60,
-      20,
-      width - 120,
-      height - 60,
-      540
-    );
-    secondary.addColorStop(0, palette.glowSecondary);
-    secondary.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = secondary;
+  // Spotlight halo or subtle top glow (paid cards only)
+  if (isPaid) {
+    const glowRadius = activeStyle.design === 'spotlight' ? 860 : 620;
+    const radial = ctx.createRadialGradient(220, 70, 20, 220, 70, glowRadius);
+    radial.addColorStop(0, palette.glow);
+    radial.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = radial;
     ctx.fillRect(0, 0, width, height);
+
+    if (activeStyle.design === 'spotlight') {
+      const secondary = ctx.createRadialGradient(
+        width - 120,
+        height - 60,
+        20,
+        width - 120,
+        height - 60,
+        540
+      );
+      secondary.addColorStop(0, palette.glowSecondary);
+      secondary.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = secondary;
+      ctx.fillRect(0, 0, width, height);
+    }
   }
 
   // Right-side 25% opacity website preview backdrop
@@ -395,9 +444,11 @@ export function drawLaunchCardToCanvas(
     drawPreviewBackdrop(ctx, assets.previewImage, width, height);
   }
 
-  // Top edge accent bar
-  ctx.fillStyle = palette.accent;
-  ctx.fillRect(0, 0, width, 6);
+  // Top edge accent bar (paid cards only)
+  if (isPaid) {
+    ctx.fillStyle = palette.accent;
+    ctx.fillRect(0, 0, width, 6);
+  }
 
   const marginX = 64;
 
@@ -423,9 +474,11 @@ export function drawLaunchCardToCanvas(
   drawRoundedRect(ctx, badgeX, badgeY, badgeW, 40, 6);
   ctx.fillStyle = palette.badgeBg;
   ctx.fill();
-  ctx.strokeStyle = palette.badgeBorder;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
+  if (isPaid && palette.badgeBorder !== 'transparent') {
+    ctx.strokeStyle = palette.badgeBorder;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
 
   ctx.fillStyle = palette.badgeText;
   ctx.fillText(tierText, badgeX + 16, badgeY + 26);
@@ -454,9 +507,11 @@ export function drawLaunchCardToCanvas(
     drawRoundedRect(ctx, iconX, iconY, iconSize, iconSize, 14);
     ctx.fillStyle = palette.badgeBg;
     ctx.fill();
-    ctx.strokeStyle = palette.badgeBorder;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    if (isPaid && palette.badgeBorder !== 'transparent') {
+      ctx.strokeStyle = palette.badgeBorder;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
 
     const initials = getInitials(launch.name);
     ctx.font = '800 34px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -473,11 +528,10 @@ export function drawLaunchCardToCanvas(
 
   ctx.font = '500 21px "JetBrains Mono", monospace';
   ctx.fillStyle = palette.muted;
-  ctx.fillText(
-    `${launch.category.toUpperCase()}  //  ${launch.maker_handle}`,
-    textX,
-    iconY + 88
-  );
+  const metaParts = [launch.category.toUpperCase()];
+  if (launch.ship_type) metaParts.push(launch.ship_type.toUpperCase());
+  metaParts.push(launch.maker_handle);
+  ctx.fillText(metaParts.join('  //  '), textX, iconY + 88, width - textX - marginX);
 
   // Tagline
   ctx.font = '400 30px "DM Sans", system-ui, sans-serif';
@@ -517,9 +571,11 @@ export function drawLaunchCardToCanvas(
   drawRoundedRect(ctx, voteX, voteY, voteW, 46, 8);
   ctx.fillStyle = palette.badgeBg;
   ctx.fill();
-  ctx.strokeStyle = palette.badgeBorder;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
+  if (isPaid && palette.badgeBorder !== 'transparent') {
+    ctx.strokeStyle = palette.badgeBorder;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
 
   ctx.fillStyle = palette.badgeText;
   ctx.fillText(voteLabel, voteX + 23, voteY + 31);

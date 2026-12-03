@@ -279,6 +279,12 @@ export function DirectoryFeed({
                         {launch.category}
                       </span>
 
+                      {launch.ship_type && (
+                        <span className="rounded border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                          {launch.ship_type}
+                        </span>
+                      )}
+
                       <span className="rounded border border-[#4d6400]/30 bg-[#d1fe17]/30 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-zinc-900 dark:border-[#d1fe17]/35 dark:bg-[#d1fe17]/10 dark:text-[#d1fe17]">
                         SHIPPED
                       </span>

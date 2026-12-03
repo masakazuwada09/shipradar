@@ -41,6 +41,10 @@ export function consumePendingPolarLaunch(): NewLaunchInput | null {
       tagline: parsed.tagline,
       url: parsed.url,
       category: parsed.category,
+      ship_type:
+        typeof parsed.ship_type === 'string' && parsed.ship_type.trim()
+          ? parsed.ship_type.trim()
+          : 'Startup',
       maker_handle: parsed.maker_handle,
       tier: parsed.tier,
       license_key: null,

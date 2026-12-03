@@ -68,6 +68,25 @@ function getServerSupabaseClient() {
   });
 }
 
+const BASE_LAUNCH_COLUMNS =
+  'id, name, tagline, url, category, maker_handle, tier, license_key, upvotes, approved, created_at';
+const LAUNCH_COLUMNS_WITH_SHIP_TYPE =
+  'id, name, tagline, url, category, ship_type, maker_handle, tier, license_key, upvotes, approved, created_at';
+
+function isMissingShipTypeColumnError(err: {
+  code?: string;
+  message?: string;
+}): boolean {
+  const msg = (err.message || '').toLowerCase();
+  return (
+    msg.includes('ship_type') &&
+    (err.code === '42703' ||
+      err.code === 'PGRST204' ||
+      msg.includes('does not exist') ||
+      msg.includes('schema cache'))
+  );
+}
+
 export async function GET(): Promise<Response> {
   const client = getServerSupabaseClient();
   if (!client) {
@@ -76,14 +95,34 @@ export async function GET(): Promise<Response> {
 
   const { data, error } = await client
     .from('launches')
-    .select(
-      'id, name, tagline, url, category, maker_handle, tier, license_key, upvotes, approved, created_at'
-    )
+    .select(LAUNCH_COLUMNS_WITH_SHIP_TYPE)
     .eq('approved', true)
     .order('upvotes', { ascending: false })
     .order('created_at', { ascending: false });
 
   if (error) {
+    if (isMissingShipTypeColumnError(error)) {
+      const fallback = await client
+        .from('launches')
+        .select(BASE_LAUNCH_COLUMNS)
+        .eq('approved', true)
+        .order('upvotes', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (fallback.error) {
+        return Response.json(
+          {
+            configured: true,
+            error:
+              fallback.error.message ||
+              'Failed to fetch launches from Supabase.',
+          },
+          { status: 502 }
+        );
+      }
+      return Response.json({ configured: true, launches: fallback.data ?? [] });
+    }
+
     return Response.json(
       {
         configured: true,
@@ -116,6 +155,8 @@ export async function POST(request: Request): Promise<Response> {
   const tagline = typeof body.tagline === 'string' ? body.tagline.trim() : '';
   const rawUrl = typeof body.url === 'string' ? body.url : '';
   const category = typeof body.category === 'string' ? body.category : '';
+  const shipType =
+    typeof body.ship_type === 'string' ? body.ship_type.trim() : '';
   const rawHandle =
     typeof body.maker_handle === 'string' ? body.maker_handle.trim() : '';
   const tier = typeof body.tier === 'string' ? body.tier : '';
@@ -145,6 +186,15 @@ export async function POST(request: Request): Promise<Response> {
       { status: 400 }
     );
   }
+  if (shipType.length < 2 || shipType.length > 60) {
+    return Response.json(
+      {
+        error:
+          'Please enter what the ship is (e.g. Hackathon, Startup, 2-60 characters).',
+      },
+      { status: 400 }
+    );
+  }
   if (!rawHandle || rawHandle.length > 60) {
     return Response.json(
       { error: 'Please enter a valid Maker X handle.' },
@@ -166,18 +216,26 @@ export async function POST(request: Request): Promise<Response> {
       tagline,
       url: validatedUrl,
       category,
+      ship_type: shipType,
       maker_handle: normalizedHandle,
       tier,
       license_key: null,
       upvotes: 1,
       approved: true,
     })
-    .select(
-      'id, name, tagline, url, category, maker_handle, tier, license_key, upvotes, approved, created_at'
-    )
+    .select(LAUNCH_COLUMNS_WITH_SHIP_TYPE)
     .single();
 
   if (error) {
+    if (isMissingShipTypeColumnError(error)) {
+      return Response.json(
+        {
+          error:
+            "Supabase table 'public.launches' is missing the 'ship_type' column. Run supabase/launches_ship_type.sql in your Supabase SQL Editor.",
+        },
+        { status: 502 }
+      );
+    }
     return Response.json(
       { error: error.message || 'Failed to submit launch to Supabase.' },
       { status: 502 }

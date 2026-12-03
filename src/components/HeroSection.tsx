@@ -178,8 +178,11 @@ export function HeroSection({
                     SHIPPED
                   </span>
                   <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                    {primaryHero.category.toUpperCase()} ·{' '}
-                    {primaryHero.maker_handle}
+                    {primaryHero.category.toUpperCase()}
+                    {primaryHero.ship_type
+                      ? ` · ${primaryHero.ship_type.toUpperCase()}`
+                      : ''}{' '}
+                    · {primaryHero.maker_handle}
                   </span>
                 </div>
                 <h2 className="mt-1.5 font-display text-lg font-extrabold tracking-tight text-zinc-950 dark:text-white truncate">

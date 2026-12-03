@@ -44,6 +44,15 @@ const SUBMIT_CATEGORIES: LaunchCategory[] = [
   'Design',
 ];
 
+const SHIP_TYPE_PRESETS = [
+  'Hackathon',
+  'Startup',
+  'Side Project',
+  'Micro-SaaS',
+  'AI Agent',
+  'Open Source',
+];
+
 export function SubmitModal({
   isOpen,
   initialTier,
@@ -55,6 +64,7 @@ export function SubmitModal({
 }: SubmitModalProps) {
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
+  const [shipType, setShipType] = useState('');
   const [url, setUrl] = useState('');
   const [category, setCategory] = useState<LaunchCategory>('AI Tools');
   const [makerHandle, setMakerHandle] = useState('');
@@ -87,12 +97,14 @@ export function SubmitModal({
 
   const trimmedName = name.trim();
   const trimmedTagline = tagline.trim();
+  const trimmedShipType = shipType.trim();
   const validatedUrl = normalizeAndValidateHttpUrl(url);
   const trimmedHandle = makerHandle.trim();
 
   const missingFields: string[] = [];
   if (!trimmedName) missingFields.push('App Name');
   if (trimmedTagline.length < 8) missingFields.push('Tagline (8+ chars)');
+  if (trimmedShipType.length < 2) missingFields.push('What is the ship');
   if (!validatedUrl) missingFields.push('Valid Website URL');
   if (!trimmedHandle) missingFields.push('Maker X Handle');
 
@@ -104,6 +116,7 @@ export function SubmitModal({
     if (isSubmitting) return;
     setName('');
     setTagline('');
+    setShipType('');
     setUrl('');
     setCategory('AI Tools');
     setMakerHandle('');
@@ -129,6 +142,12 @@ export function SubmitModal({
       setError('Please enter a tagline (at least 8 characters, max 140).');
       return;
     }
+    if (trimmedShipType.length < 2 || trimmedShipType.length > 60) {
+      setError(
+        'Please enter what the ship is (e.g. Hackathon, Startup, 2-60 characters).'
+      );
+      return;
+    }
     if (!validatedUrl) {
       setError('Please enter a valid https:// website URL.');
       return;
@@ -146,6 +165,7 @@ export function SubmitModal({
         tagline: trimmedTagline,
         url: validatedUrl,
         category,
+        ship_type: trimmedShipType,
         maker_handle: trimmedHandle,
         tier,
         license_key: null,
@@ -170,6 +190,7 @@ export function SubmitModal({
       tagline: trimmedTagline,
       url: validatedUrl,
       category,
+      ship_type: trimmedShipType,
       maker_handle: trimmedHandle,
       tier,
       license_key: null,
@@ -387,6 +408,50 @@ export function SubmitModal({
                 placeholder="One-line pitch describing what your app solves"
                 className="mt-1.5 w-full rounded border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-[#d1fe17] focus:outline-none"
               />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="ship-type"
+                  className="block font-mono text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-300"
+                >
+                  What is the ship? (Hackathon, Startup, etc.)
+                </label>
+                <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+                  {shipType.length}/60
+                </span>
+              </div>
+              <input
+                id="ship-type"
+                type="text"
+                required
+                maxLength={60}
+                value={shipType}
+                onChange={(e) => setShipType(e.target.value)}
+                placeholder="e.g. Ship or Die Hackathon, Startup, Side Project..."
+                className="mt-1.5 w-full rounded border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-[#d1fe17] focus:outline-none"
+              />
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {SHIP_TYPE_PRESETS.map((preset) => {
+                  const selected =
+                    trimmedShipType.toLowerCase() === preset.toLowerCase();
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setShipType(preset)}
+                      className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase transition-colors cursor-pointer ${
+                        selected
+                          ? 'border-[#4d6400]/50 bg-[#d1fe17]/30 text-zinc-950 dark:border-[#d1fe17]/60 dark:bg-[#d1fe17]/15 dark:text-[#d1fe17]'
+                          : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:bg-[#0d1015] dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-white'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

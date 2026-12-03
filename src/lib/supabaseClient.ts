@@ -178,20 +178,54 @@ export async function loadLaunchesState(): Promise<{
   return { status: clientStatus, launches: rows };
 }
 
+const BASE_LAUNCH_COLUMNS =
+  'id, name, tagline, url, category, maker_handle, tier, license_key, upvotes, approved, created_at';
+const LAUNCH_COLUMNS_WITH_SHIP_TYPE =
+  'id, name, tagline, url, category, ship_type, maker_handle, tier, license_key, upvotes, approved, created_at';
+
+function isMissingShipTypeColumnError(err: {
+  code?: string;
+  message?: string;
+}): boolean {
+  const msg = (err.message || '').toLowerCase();
+  return (
+    msg.includes('ship_type') &&
+    (err.code === '42703' ||
+      err.code === 'PGRST204' ||
+      msg.includes('does not exist') ||
+      msg.includes('schema cache'))
+  );
+}
+
 export async function fetchApprovedLaunches(): Promise<ProductLaunch[]> {
   const client = getSupabaseClient();
   if (!client) return [];
 
   const { data, error } = await client
     .from('launches')
-    .select(
-      'id, name, tagline, url, category, maker_handle, tier, license_key, upvotes, approved, created_at'
-    )
+    .select(LAUNCH_COLUMNS_WITH_SHIP_TYPE)
     .eq('approved', true)
     .order('upvotes', { ascending: false })
     .order('created_at', { ascending: false });
 
   if (error) {
+    if (isMissingShipTypeColumnError(error)) {
+      const fallback = await client
+        .from('launches')
+        .select(BASE_LAUNCH_COLUMNS)
+        .eq('approved', true)
+        .order('upvotes', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (fallback.error) {
+        throw new Error(
+          fallback.error.message || 'Failed to fetch launches from Supabase.'
+        );
+      }
+      return sortLaunchesByTierAndUpvotes(
+        (fallback.data ?? []) as ProductLaunch[]
+      );
+    }
     throw new Error(error.message || 'Failed to fetch launches from Supabase.');
   }
 
@@ -233,18 +267,22 @@ export async function insertLaunch(
       tagline: input.tagline.trim(),
       url: input.url.trim(),
       category: input.category,
+      ship_type: input.ship_type.trim(),
       maker_handle: normalizedHandle,
       tier: input.tier,
       license_key: input.license_key,
       upvotes: 1,
       approved: true,
     })
-    .select(
-      'id, name, tagline, url, category, maker_handle, tier, license_key, upvotes, approved, created_at'
-    )
+    .select(LAUNCH_COLUMNS_WITH_SHIP_TYPE)
     .single();
 
   if (error) {
+    if (isMissingShipTypeColumnError(error)) {
+      throw new Error(
+        "Supabase table 'public.launches' is missing the 'ship_type' column. Run supabase/launches_ship_type.sql in your Supabase SQL Editor."
+      );
+    }
     throw new Error(error.message || 'Failed to submit launch to Supabase.');
   }
 
